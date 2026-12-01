@@ -2,6 +2,15 @@ window.BLOG_POSTS = [
   {
     "category": "papers",
     "categoryName": "论文解读",
+    "date": "2026-11-18",
+    "title": "语音 Agent 新进展：从串行语音链路到全双工与异步思考",
+    "excerpt": "语音助手接到一句话以后，要判断用户说完了没有，把声音转成文字，推理或查询工具，再把答案合成为语音。这条链路已经能完成很多任务。但真实交谈还包含句中停顿、附和、抢话、临时改口，以及一边等待结果一边继续聊。要处理这些情况，系统需要持续理解会话正",
+    "slug": "2026-11-18-realtime-voice-agent-trends",
+    "path": "blogs/papers/2026-11-18-realtime-voice-agent-trends.md"
+  },
+  {
+    "category": "papers",
+    "categoryName": "论文解读",
     "date": "2026-10-23",
     "title": "经典论文解读（二十二）｜强化学习与对齐：Group Sequence Policy Optimization",
     "excerpt": "旧策略生成一条回答，更新几次参数后，再让当前策略给同一条回答计算概率。这是 PPO、GRPO 复用采样数据的常见做法。对 MoE 模型，即使输入 token 和前缀完全相同，更新后的路由也可能选中不同专家，逐 token 概率比随之剧烈波动",
