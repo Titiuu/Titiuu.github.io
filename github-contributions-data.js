@@ -1,8 +1,8 @@
 window.GITHUB_CONTRIBUTIONS = {
   "username": "Titiuu",
-  "total": 1173,
+  "total": 1175,
   "from": "November 30, 2025",
-  "to": "December 01, 2026",
+  "to": "December 02, 2026",
   "days": [
     {
       "date": "2025-11-30",
@@ -1836,6 +1836,11 @@ window.GITHUB_CONTRIBUTIONS = {
     },
     {
       "date": "2026-12-01",
+      "count": 2,
+      "level": 1
+    },
+    {
+      "date": "2026-12-02",
       "count": 0,
       "level": 0
     }
