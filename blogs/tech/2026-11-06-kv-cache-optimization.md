@@ -109,6 +109,10 @@ Block Table：      7    |    2    |   9
 
 逻辑顺序保持不变，物理位置可以离散。这种间接寻址让分配器只需找到任意空闲块。
 
+
+
+![分页映射与尾块写隔离](../../assets/images/kv-cache-optimization/paging-cow.svg)
+
 ### 3. Memory Pool 管的是物理资源
 
 通常先建立可复用的固定块池，再维护空闲块队列。申请操作取出一个块号，释放操作归还块号。这样避免在每次生成时调用通用 GPU 内存分配接口。
@@ -283,6 +287,10 @@ root
 现在查找 D=`a b c d e f g h u w`。先完整匹配根下的 `[a b c d]`，再完整匹配 `[e f g h]`，最后在 `[u v]` 上只匹配 `u`。树在 token 层面找到了 9-token 公共前缀。
 
 若物理复用以 4-token 完整块为单位，就先使用前 8 个 tokens 的两个块，从 `u w` 开始计算。树描述内容的共同路径，物理块决定实际共享的边界。插入 D 时，将边 `[u v]` 拆成 `[u]`，再建立 `[v]` 与 `[w]` 两个分支；这一步调整索引关系，已有完整块继续复用。
+
+
+
+![内容匹配与物理共享是两种边界](../../assets/images/kv-cache-optimization/radix-page-boundary.svg)
 
 将两种实现放在一起看：
 
@@ -523,6 +531,10 @@ SGLang HiCache 将 RadixAttention 的复用延伸到主机和可选外部存储�
 
 请求随后把逻辑块指向块 5。物理位置已经改变，前缀身份 h1 保持不变；这也是缓存索引与物理分配需要分开的原因。
 
+
+
+![异步复制：完成后才能发布可用状态](../../assets/images/kv-cache-optimization/async-protection.svg)
+
 ### 3. 写穿、延迟写回与污染
 
 Write-through 可以较早建立下层副本，降低后续淘汰时等待复制的风险，但会为可能再也不用的数据支付传输成本。
@@ -560,6 +572,10 @@ $$
 CPU/网络： [加载前缀 A-----------]
 GPU：      [其他请求的计算------][A 的后缀 Prefill]
 ```
+
+
+
+![预取：30 ms 加载中隐藏 20 ms](../../assets/images/kv-cache-optimization/prefetch-overlap.svg)
 
 预取太晚会等待，太早则占用 GPU 槽位，还可能因请求取消而浪费流量。需要限制在途字节、预留空间并允许取消已失效的预取任务并回收目标槽位。
 

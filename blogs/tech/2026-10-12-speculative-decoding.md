@@ -46,6 +46,10 @@ p4 = P(next | prefix, A, B, C)
 p5 = P(next | prefix, A, B, C, D)
 ```
 
+
+
+![验证位置对齐与拒绝截断](../../assets/images/speculative-decoding/verify-alignment.svg)
+
 实现上可以保留前缀末尾的 logits，或把尚未消费的最后一个 token 与草稿一起送入验证；关键是对齐“这个位置的输出预测下一个 token”，不能拿 A 位置的 logits 验证 A。
 
 先看 greedy decoding。按顺序比较候选与 target 的 argmax：
@@ -92,6 +96,10 @@ $$
 | B | 0.2 | 0.4 |
 
 draft 采到 A 后，以 `0.6 / 0.8 = 0.75` 的概率接受；采到 B 则全部接受。直接接受的概率质量是 A 的 0.6 和 B 的 0.2。剩下 0.2 的拒绝概率，按残差分布全部补到 B，最终恰好得到 target 的 `0.6 / 0.4`。
+
+
+
+![接受与补采如何还原概率质量](../../assets/images/speculative-decoding/sampling-mass.svg)
 
 这保证的是输出序列的概率分布与 target 自己采样一致，不保证同一个随机种子得到逐字相同的文本。实际计算还存在浮点数误差。`p`、`q` 必须对应各自真正使用的采样分布，包括温度、截断和其他处理，不能生成时用了 top-p，验证时却拿未经处理的 softmax 做校正。
 
@@ -254,6 +262,10 @@ Training-Time Test 会在训练过程中执行模拟的草稿步骤，把生成�
 ```
 
 验证时可以把节点打包进一次主模型 forward，但必须使用 tree attention：B 只能看到公共前缀和祖先 A，不能看到兄弟 C 或另一分支 D、E。位置编码也应对应路径深度，而非节点在打包数组里的顺序。
+
+
+
+![候选树：路径、位置与可见集合](../../assets/images/speculative-decoding/tree-mask.svg)
 
 最终提交的是一条连续合法路径。树增加了覆盖主模型选择的机会，也增加了验证计算与缓存开销。前面的链式采样伪代码不能直接套在整棵树上，随机采样还需要与候选构造方式匹配的验证算法。
 

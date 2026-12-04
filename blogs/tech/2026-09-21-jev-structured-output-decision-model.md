@@ -122,6 +122,9 @@ tool = 'search_web' | 'query_database' | 'read_file' | 'ask_human'
 
 概念上，引擎把词表中的候选 token 映射到对应字节序列，再从当前解析状态试着消费整段字节。只有消费后仍保留合法续写路径的 token 才能放行。假设当前前缀是 `{"tool":"query`，token `_database` 可以推进状态，`_database"}` 也可能一次跨过多个文法边界；`_databaseX` 则会在末尾失败，必须整体屏蔽。这些 token 划分仅用于示意，实际取决于模型的 tokenizer。字节级实现还需要正确处理跨 token 的 UTF-8 字符和转义序列。
 
+
+![token-grammar-boundaries](../../assets/images/jev-structured-output/token-grammar-boundaries.svg)
+
 令 $s_t$ 为当前文法状态，$A(s_t)$ 为允许的 token 集合，$z_t(v)$ 为 LM Head 给 token $v$ 的 logit。在温度为 1、没有其他采样过滤时：
 
 $$
@@ -278,6 +281,9 @@ ask_human        -8.0
 
 它不再要求模型自己搜索一个开放答案，但仍然用 LM Head 衡量候选 token 序列。候选较少时，可以批量计算；候选很长或数量很大时，成本也会随候选增长。
 
+
+![candidate-sequence-scoring](../../assets/images/jev-structured-output/candidate-sequence-scoring.svg)
+
 这条路线还会遇到 verbalizer problem。业务类别相同，换一种字符串表示，模型给出的序列概率可能不同：
 
 ```text
@@ -358,6 +364,9 @@ Cross-Encoder
 ```
 
 当候选达到几千甚至几万时，可以先用 Bi-Encoder 召回，再用 Cross-Encoder 精排。这与搜索系统中的 retriever + reranker 很像。
+
+
+![encoder-interaction](../../assets/images/jev-structured-output/encoder-interaction.svg)
 
 动态候选解决了类别扩展问题，但也引入了新的变量：候选描述写得是否清楚、多个工具边界是否重叠、召回阶段会不会提前丢掉正确工具。Decision Model 不会替我们自动设计好答案空间。
 

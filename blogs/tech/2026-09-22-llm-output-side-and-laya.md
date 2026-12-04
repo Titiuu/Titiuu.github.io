@@ -193,6 +193,9 @@ $$
 
 然后把每个位置的 logits 与正确 token 做交叉熵。实现中常把投影与交叉熵融合以减少中间张量的存取，但学习目标仍然是：让正确的下一个 token 获得更高分数。
 
+
+![position-projection](../../assets/images/llm-output-side-laya/position-projection.svg)
+
 ### 2. 推理时只需要当前最后一个位置
 
 推理时未来答案还不存在。完成 prompt 的 Prefill 后，系统取当前位置的 hidden state，生成一个 token，把它追加到上下文，再进行下一步：
@@ -293,6 +296,9 @@ $$
 $$
 
 概率低于 0.08 的 E 和 F 会被移除。模型非常确定时，门槛随最大概率升高；模型犹豫时，更多候选可能留下。
+
+
+![candidate-filters](../../assets/images/llm-output-side-laya/candidate-filters.svg)
 
 这些策略经常与 Temperature 组合使用。究竟先缩放、先惩罚还是先裁剪，会影响最终分布；不同推理框架的处理顺序和细节不一定完全相同。
 
@@ -519,11 +525,17 @@ top-1 与 top-2 的差值
 
 这些特征经过一个小型 MLP，输出 act/escalate logits。也就是说，option scorer 回答“哪个候选更合适”，act head 再结合分布形状判断“是否应当执行或升级”。两条输出分支相关，但不是同一个分类头。
 
+
+![marker-scoring](../../assets/images/llm-output-side-laya/marker-scoring.svg)
+
 ### 4. “一次 forward 回答多个问题”指的是 batching
 
 Laya 的接口允许同一次调用提交多个问题。公开实现会为每个问题分别构造一条包含 question、options 和 state 的序列，然后在 batch 维度上一起送入模型。
 
 因此，“single forward pass”应理解为一次 batched model call，而不是把 state 只编码一遍、再让所有问题无成本复用同一份 hidden states。问题数量增加时，batch 中的序列和重复的 state 也会增加，只是这些计算可以并行执行。
+
+
+![question-batch](../../assets/images/llm-output-side-laya/question-batch.svg)
 
 ---
 
