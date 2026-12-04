@@ -107,6 +107,9 @@ Encoder 中的每个位置都可以关注完整输入，因此适合建立输入
 
 ---
 
+
+![信息可见范围](../../assets/images/t5/visibility.svg)
+
 ## 三、T5 更像一份迁移学习实验报告
 
 T5 当然是一组模型，但论文反复强调，它的主要目标不是提出一种全新的方法，而是对当时的迁移学习方法进行系统梳理和实证比较。
@@ -139,6 +142,9 @@ T5 最终使用的预训练目标通常被称为 **span corruption**：随机选
 输入：Thank you <X> me to your party <Y> week.
 目标：<X> for inviting <Y> last <Z>
 ```
+
+
+![被删片段与 sentinel 的对应](../../assets/images/t5/span-corruption.svg)
 
 这种目标让 Encoder 学习损坏后的完整上下文，让 Decoder 重建缺失内容；目标序列又比重建整段原文更短，计算更高效。
 

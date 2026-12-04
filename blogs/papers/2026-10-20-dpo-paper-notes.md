@@ -251,6 +251,9 @@ flowchart TD
 
 训练时不让模型回答这个问题，而是把已知回答作为上下文逐位置输入，这就是 teacher forcing。策略与参考模型分别为 chosen 和 rejected 打分，得到四个序列 log probability。
 
+
+![两条回答，两个模型，四个分数](../../assets/images/dpo/four-scores.svg)
+
 ### 2. 序列概率怎样从 token 得到？
 
 对回答 `y = (y_1, …, y_T)`，自回归分解给出：

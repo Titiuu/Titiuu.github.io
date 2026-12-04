@@ -2,9 +2,9 @@
 
 上一篇《LoRA》里我们算过一笔账：LoRA 把 GPT-3（175B）的微调显存从约 1.2TB 降到 350GB，checkpoint 从 350GB 降到 35MB。可这 350GB 里，LoRA 适配器只占很小一部分，绝大部分仍是**冻结的 base 模型权重**——它们以 16-bit 精度常驻显存，一动不动。
 
-为什么冻结的权重不能省一点？LoRA 训练时，整个 base 模型都要参与前向和反传，所以它必须以可计算的精度待在显存里。QLoRA 论文提出的问题正是：**如果反传只需要经过适配器，base 模型是不是可以用极低精度存储？**
+为什么冻结的权重不能省一点？LoRA 训练时，整个 base 模型都要参与前向和反传，所以它必须以可计算的精度待在显存里。QLoRA 论文提出的问题正是：**如果只需要更新适配器参数，base 模型是不是可以用极低精度存储？**
 
-2023 年，Dettmers 等人提出 **《QLoRA: Efficient Finetuning of Quantized LLMs》**：把冻结的 base 模型量化到 4-bit（NF4）存储，用时反量化回 16-bit 计算，梯度只流向 16-bit 的 LoRA 适配器。结果，65B 参数的模型可以在**单张 48GB GPU** 上微调（16-bit 全参微调需要超过 780GB），性能却不降。它训练出的 Guanaco 模型在 Vicuna benchmark 上达到 ChatGPT 的 **99.3%**。
+2023 年，Dettmers 等人提出 **《QLoRA: Efficient Finetuning of Quantized LLMs》**：把冻结的 base 模型量化到 4-bit（NF4）存储，用时反量化回 16-bit 计算，只为 16-bit 的 LoRA 适配器保存参数梯度并更新参数。结果，65B 参数的模型可以在**单张 48GB GPU** 上微调（16-bit 全参微调需要超过 780GB），性能却不降。它训练出的 Guanaco 模型在 Vicuna benchmark 上达到 ChatGPT 的 **99.3%**。
 
 > QLoRA 的关键贡献，是打破了 LoRA 里「冻结权重必须以 16-bit 常驻显存」的隐含前提：冻结权重不需要梯度，所以可以用 4-bit 存储、反量化到 16-bit 计算，梯度只流向适配器。它提出 4-bit NormalFloat（NF4）数据类型、双重量化（Double Quantization）和分页优化器（Paged Optimizers）三个组件，把 65B 级模型的微调从多机多卡拉到单张显卡。
 
@@ -74,6 +74,9 @@ Y_BF16 = X_BF16 · doubleDequant(c1_FP32, c2, W_NF4) + X_BF16 · L1_BF16 · L2_B
 
 ---
 
+
+![存储、计算和参数更新](../../assets/images/qlora/precision-gradient.svg)
+
 ## 三、NF4 是什么？为什么不是随便一种 4-bit 就行？
 
 「4-bit 量化」听上去简单，但比特数只是约束，真正决定精度的是**数值怎么排布**。QLoRA 专门设计了一种 4-bit 数据类型：NormalFloat（NF4）。
@@ -132,6 +135,9 @@ NF4 还特意做成了**非对称**类型：负半轴 2^(k-1) 个值、正半轴
 ```
 
 65B 模型约省 **3GB**。量化常数是正的，所以先减去均值再对称量化，能进一步利用 8-bit 的全部区间。
+
+
+![量化元数据也占空间](../../assets/images/qlora/double-quantization.svg)
 
 ### 2. 分页优化器（Paged Optimizers）
 

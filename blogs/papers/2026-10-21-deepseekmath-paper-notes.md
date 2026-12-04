@@ -28,6 +28,9 @@ GRPO 的切入点是：针对同一道题，能否用几条实际回答的平均
 
 省掉 Critic 能减少一项显著开销，但多回答生成、奖励打分和策略反向传播仍然存在。节省多少总资源取决于模型结构、组大小、回答长度与系统实现，不能直接宣称成本减半。
 
+
+![优势的来源：PPO 与 GRPO](../../assets/images/deepseekmath/advantage-source.svg)
+
 ### 2. GRPO 在 DeepSeekMath 中的位置
 
 DeepSeekMath 从 DeepSeek-Coder-Base-v1.5 7B 出发，通过数学相关语料等数据继续预训练，得到 Base；再用解题与工具使用等指令数据训练 Instruct，最后通过强化学习得到 RL 模型。
@@ -80,6 +83,9 @@ s_r=\sqrt{\frac{1}{G}\sum_{i=1}^{G}(r_i-\bar r)^2}.
 训练会倾向于降低前两条轨迹的概率，提高后两条轨迹的概率。两条正确回答即使措辞和推理路径不同，也都可以获得正向信号；不需要先把它们配成一对 chosen/rejected。
 
 但这仍然是整条轨迹的评价。第三条回答得到正优势，不代表奖励系统已经证明它的每一步都正确。如果答案碰巧正确、推理中却有错误，结果监督可能把这条路径一起强化，这就是后面过程监督想缓解的问题。
+
+
+![同题奖励向有效 token 广播](../../assets/images/deepseekmath/group-broadcast.svg)
 
 ### 3. 它替代了什么，没有估计出什么？
 

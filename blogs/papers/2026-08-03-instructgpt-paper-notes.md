@@ -152,6 +152,9 @@ RM 负责回答“这份完整答案有多受偏好”，Critic 负责预测“�
 
 Actor 的初始化也有一个容易混淆的细节。附录 C.1 单独评估的 SFT 基线训练了 16 个 epoch；用于后续 RL 初始化的模型则按 C.3 训练了 2 个 epoch，并混入 10% 预训练数据。Reference 固定的正是**后者这个 RL 起点**。这与 PPO-ptx 在强化学习期间混入预训练梯度，是发生在不同阶段的两件事。
 
+
+![四个角色：来源、输出与更新](../../assets/images/instructgpt/four-roles.svg)
+
 ### 5. 一批 Rollout 怎样收集和更新？
 
 Rollout 是当前策略实际生成回答得到的轨迹。它包含 token 序列、概率与价值信息，不只是一个 prompt 列表。以“给六岁孩子解释登月”为例，一批训练依次做以下工作：
@@ -280,6 +283,9 @@ Critic 在每个生成前缀预测后续总回报，包含终局 RM 奖励和未
 ```
 
 求和只覆盖本条轨迹，真正结束后价值为零；若是采样截断，则需要按结束语义处理自举。InstructGPT 使用 `γ = 1`。Critic 的回归目标可取固定的 `Ĝ_t = Â_t + V_old(s_t)`，价值预测误差会更新 Critic。训练时只对回答位置计算对应的策略目标，prompt 和 padding 不作为生成动作。
+
+
+![终局质量分与逐 token 偏离惩罚](../../assets/images/instructgpt/token-rewards.svg)
 
 ### 3. PPO Clip：限制本批更新，不能代替固定 SFT 的 KL
 

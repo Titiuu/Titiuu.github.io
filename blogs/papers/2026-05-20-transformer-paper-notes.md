@@ -229,6 +229,9 @@ flowchart LR
 | Dropout | 0.1 |
 | Label smoothing | 0.1 |
 
+
+![Encoder–Decoder 的连接与训练对齐](../../assets/images/transformer/encoder-decoder.svg)
+
 ### 1. Encoder 单层做什么？
 
 Encoder 每层包含两个子层：
