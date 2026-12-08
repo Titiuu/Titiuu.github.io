@@ -207,6 +207,15 @@ window.BLOG_POSTS = [
     "path": "blogs/papers/2026-05-20-transformer-paper-notes.md"
   },
   {
+    "category": "papers",
+    "categoryName": "论文解读",
+    "date": "2026-02-22",
+    "title": "Agentic RL 论文阅读：Search-R1 如何把搜索接进强化学习",
+    "excerpt": "阅读日期：2026-02-22。论文依据 arXiv v3；文末的后续框架进展为整理文章时补充。",
+    "slug": "2026-02-22-search-r1-paper-notes",
+    "path": "blogs/papers/2026-02-22-search-r1-paper-notes.md"
+  },
+  {
     "category": "projects",
     "categoryName": "项目分享",
     "date": "2026-08-14",
