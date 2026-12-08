@@ -104,7 +104,6 @@ function applyLanguage(language) {
   langButtons.forEach((button) => {
     button.classList.toggle("is-active", button.dataset.lang === language);
   });
-  storeLanguage(language);
   renderGithubContributions();
   scheduleHomeListLayout();
 }
@@ -757,10 +756,13 @@ function renderMarkdown(markdown) {
 }
 
 langButtons.forEach((button) => {
-  button.addEventListener("click", () => applyLanguage(button.dataset.lang));
+  button.addEventListener("click", () => {
+    applyLanguage(button.dataset.lang);
+    storeLanguage(currentLanguage);
+  });
 });
 
-applyLanguage(readStoredLanguage() || "zh");
+applyLanguage(document.querySelector("[data-reader]") ? "zh" : readStoredLanguage() || "zh");
 renderHomeLists();
 setupGlobalSearch();
 setupReaderPage();

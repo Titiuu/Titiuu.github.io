@@ -62,6 +62,10 @@ a {
   backdrop-filter: blur(18px);
 }
 
+.reader-page .site-header {
+  grid-template-columns: 1fr auto minmax(220px, 320px);
+}
+
 .brand {
   font-size: 1.05rem;
   font-weight: 700;
@@ -891,7 +895,8 @@ a.more-mark:hover {
 }
 
 @media (max-width: 1080px) {
-  .site-header {
+  .site-header,
+  .reader-page .site-header {
     grid-template-columns: 1fr auto auto;
   }
 
