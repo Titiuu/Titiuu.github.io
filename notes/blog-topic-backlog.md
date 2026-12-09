@@ -1,8 +1,8 @@
 # 博客待写清单
 
-记录日期：2026-10-23，更新日期：2026-12-08。以下是已确认的写作计划，未完成条目的标题暂定，排列不代表写作顺序。完成并发布后勾选对应条目。
+记录日期：2026-10-23，更新日期：2026-12-09。以下是已确认的写作计划，未完成条目的标题暂定，排列不代表写作顺序。完成并发布后勾选对应条目。
 
-## Tech：8 篇（已完成 5 篇，待写 3 篇）
+## Tech：8 篇（已完成 6 篇，待写 2 篇）
 
 - [ ] **从离线 SFT 蒸馏到 OPD**：梳理基于离线教师数据的 SFT 蒸馏与 On-Policy Distillation 的差异，重点关注学生生成的状态分布、教师反馈形式和优化目标。
 - [x] **[大模型推理批处理调度：请求形状、批处理机制、调度策略和优化目标](../blogs/tech/2026-11-10-llm-batching-scheduling.md)**：已完成。结合请求形状与到达负载，比较静态批处理、连续批处理和分块 Prefill，说明调度器如何权衡延迟、吞吐量和 SLO 达标吞吐量（Goodput）。
@@ -10,7 +10,7 @@
 - [x] **[注意力的代价及优化：FlashAttention、Linear Attention、Sparse Attention 和 Compressed Attention](../blogs/tech/2026-10-29-attention-cost-and-optimization.md)**：已完成。涵盖计算与访存优化、KV 表示压缩、线性递归状态及稀疏访问；补齐 GLA、DeltaNet、KDA 与 NSA、DSA、CSA/HCA、HISA 的原理、手算示例和成本对比。
 - [x] **[大模型推理量化：数值表示、量化误差与 GPU 执行](../blogs/tech/2026-11-26-llm-inference-quantization.md)**：已完成。涵盖权重与激活量化、校准与异常值处理、GPTQ、AWQ、LLM.int8()、SmoothQuant 等算法，以及低精度 GPU 执行和不同推理负载下的收益；补充 SmoothQuant 异常通道规律与配对缩放示意。
 - [x] **[大模型分布式推理与多卡部署：并行策略、跨卡通信与阶段分离](../blogs/tech/2026-11-27-distributed-inference-multi-gpu.md)**：已完成。涵盖 DP、TP、PP、EP、SP、CP 六种并行策略，解释跨卡通信、MoE 的 DP Attention + EP、Prefill/Decode 分离，以及负载均衡与部署验证。
-- [ ] **Agent 任务评测**：回归测试、Golden Set、压测、难任务集、评测指标；区分任务效果与服务性能，记录成功率、稳定性、耗时、Token 和工具调用成本。
+- [x] **[Agent 任务评测：从业务验收到持续优化](../blogs/tech/2026-12-09-agent-task-evaluation.md)**：已完成。沿调研、开发、UAT 和生产运营展开，配图解释流水线分工、评估资产流转、难题归因、动态回放及 RL 奖励位置；涵盖模型与部署选型、测试集维护、版本发布和三类 Agent 的指标。
 - [ ] **Agent 检索技术**：向量库、RAG、切块策略、倒排索引、BM25、混合检索、reranker 与 Agentic Search。结合已有智能问答服务实践，解释检索机制、适用场景和取舍，与下方 project 配套。
 
 ## Project：1 篇
@@ -29,6 +29,6 @@
 
 ## 写作时的约定
 
-- 本清单共 8 篇 tech、1 篇 project、3 篇 paper、1 项旧文优化；已完成 5 篇 tech、2 篇 paper 和 1 项旧文优化，剩余 3 篇 tech、1 篇 project、1 篇 paper。
+- 本清单共 8 篇 tech、1 篇 project、3 篇 paper、1 项旧文优化；已完成 6 篇 tech、2 篇 paper 和 1 项旧文优化，剩余 2 篇 tech、1 篇 project、1 篇 paper。
 - 未确定的论文和案例名称保持待选、待核实，不在笔记阶段预先定论。
 - 本文件仅记录选题，不参与前端展示，也不加入 `blog-data.js`。

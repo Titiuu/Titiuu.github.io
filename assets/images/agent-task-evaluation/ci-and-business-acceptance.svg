@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="480" height="615" viewBox="0 0 480 615" role="img" aria-labelledby="title desc"><title id="title">两条流水线，两个反馈周期</title><desc id="desc">代码合并时运行单元集成测试及少量真实模型冒烟任务；候选版本部署测试环境后运行完整 Golden Set，形成业务验收报告。</desc>
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#768aa0"/></marker></defs>
+<rect width="480" height="615" rx="13.5" fill="#f6f8fb"/>
+<style>text{font-family:"Noto Sans CJK SC","Microsoft YaHei",sans-serif;fill:#23364b;font-size:16px}.title{font-size:20px;font-weight:700}.head{font-size:18px;font-weight:700}.small{font-size:14px;fill:#526579}</style>
+<text x="24" y="29.25" class="title">两条流水线，两个反馈周期</text>
+<text x="24" y="54" class="small">机制示意 · 箭头表示执行顺序</text>
+<rect x="16" y="70.5" width="448" height="232.5" rx="9" fill="#eaf0fa" stroke="#cad5e2"/>
+<text x="32" y="97.5" class="head">代码合并 CI</text>
+<text x="32" y="120" class="small">高频执行 · 尽快反馈代码问题</text>
+<rect x="36" y="133.5" width="408" height="60" rx="9" fill="#eaf0fa" stroke="#cad5e2"/>
+<text x="52" y="157.5" class="head">代码变更</text>
+<text x="52" y="180" class="small">单元 / 集成测试</text>
+<path d="M240 193.5 V209.25" fill="none" stroke="#768aa0" stroke-width="1.5" marker-end="url(#arrow)"/>
+<rect x="36" y="211.5" width="408" height="49.5" rx="9" fill="white" stroke="#cad5e2"/>
+<text x="52" y="232.5">Smoke Test：少量真实 LLM 用例</text>
+<text x="52" y="252" class="small">检查连接、工具与核心流程</text>
+<path d="M240 261 V273.75" fill="none" stroke="#768aa0" stroke-width="1.5" marker-end="url(#arrow)"/>
+<text x="104" y="293.25" class="head">检查通过 → 允许合并</text>
+<rect x="16" y="319.5" width="448" height="276" rx="9" fill="#e9f4ef" stroke="#cad5e2"/>
+<text x="32" y="347.25" class="head">候选版本业务验收</text>
+<text x="32" y="369.75" class="small">版本级执行 · 覆盖业务需求</text>
+<rect x="36" y="384" width="408" height="58.5" rx="9" fill="#e9f4ef" stroke="#cad5e2"/>
+<text x="52" y="408" class="head">部署到测试环境</text>
+<text x="52" y="430.5" class="small">准备任务初始状态</text>
+<path d="M240 442.5 V459" fill="none" stroke="#768aa0" stroke-width="1.5" marker-end="url(#arrow)"/>
+<rect x="36" y="461.25" width="408" height="58.5" rx="9" fill="#e9f4ef" stroke="#cad5e2"/>
+<text x="52" y="485.25" class="head">Golden Set 批量评估</text>
+<text x="52" y="507.75" class="small">结果检查 + 业务 Rubrics</text>
+<path d="M240 519.75 V537" fill="none" stroke="#768aa0" stroke-width="1.5" marker-end="url(#arrow)"/>
+<text x="52" y="559.5" class="head">验收报告 → 发布判断</text>
+<text x="52" y="581.25" class="small">生产运营后加入回归与难题评估</text>
+</svg>

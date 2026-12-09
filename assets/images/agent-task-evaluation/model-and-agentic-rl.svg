@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="480" height="840" viewBox="0 0 480 840" role="img" aria-labelledby="title desc"><title id="title">奖励位置决定直接优化的对象</title><desc id="desc">上方在给定上下文中生成输出并评分，奖励用于更新模型；下方模型经 Harness、工具和环境完成多轮交互，再计算任务结果或轨迹奖励，反馈用于更新模型参数。</desc>
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#768aa0"/></marker></defs>
+<rect width="480" height="840" rx="13.5" fill="#f6f8fb"/>
+<style>text{font-family:"Noto Sans CJK SC","Microsoft YaHei",sans-serif;fill:#23364b;font-size:16px}.title{font-size:20px;font-weight:700}.head{font-size:18px;font-weight:700}.small{font-size:14px;fill:#526579}</style>
+<text x="24" y="29.25" class="title">奖励位置决定直接优化的对象</text>
+<text x="24" y="54" class="small">机制示意 · 两条路径均更新模型参数</text>
+<rect x="16" y="71.25" width="448" height="273" rx="9" fill="#eaf0fa" stroke="#cad5e2"/>
+<text x="32" y="99" class="head">局部模型输出训练</text>
+<rect x="64" y="114.75" width="378" height="45.75" rx="9" fill="white" stroke="#cad5e2"/>
+<text x="80" y="142.5">给定上下文 → 模型生成</text>
+<path d="M252 160.5 V180" fill="none" stroke="#768aa0" stroke-width="1.5" marker-end="url(#arrow)"/>
+<rect x="64" y="183" width="378" height="45.75" rx="9" fill="white" stroke="#cad5e2"/>
+<text x="80" y="211.5">输出 → 局部评分 / 奖励</text>
+<path d="M252 228.75 V248.25" fill="none" stroke="#768aa0" stroke-width="1.5" marker-end="url(#arrow)"/>
+<rect x="64" y="251.25" width="378" height="45.75" rx="9" fill="#e9f4ef" stroke="#cad5e2"/>
+<text x="80" y="279.75">根据奖励更新模型参数</text>
+<path d="M64 273.75 H38 V138 H61" fill="none" stroke="#768aa0" stroke-width="1.5" stroke-dasharray="6 5" marker-end="url(#arrow)"/>
+<text x="64" y="324" class="small">单次生成，执行链路短</text>
+<rect x="16" y="362.25" width="448" height="455.25" rx="9" fill="#e9f4ef" stroke="#cad5e2"/>
+<text x="32" y="390" class="head">完整 Agent rollout 训练</text>
+<rect x="64" y="407.25" width="296" height="45.75" rx="9" fill="white" stroke="#cad5e2"/>
+<text x="80" y="436.5">模型生成行动</text>
+<path d="M212 453 V470.25" fill="none" stroke="#768aa0" stroke-width="1.5" marker-end="url(#arrow)"/>
+<rect x="64" y="473.25" width="296" height="45.75" rx="9" fill="white" stroke="#cad5e2"/>
+<text x="80" y="501.75">Harness 执行与状态更新</text>
+<path d="M212 519 V536.25" fill="none" stroke="#768aa0" stroke-width="1.5" marker-end="url(#arrow)"/>
+<rect x="64" y="539.25" width="296" height="62.25" rx="9" fill="white" stroke="#cad5e2"/>
+<text x="80" y="562.5">工具 + 环境</text>
+<text x="80" y="585" class="small">多轮客服：包含用户模拟器</text>
+<path d="M360 570 H428 V430.5 H363" fill="none" stroke="#768aa0" stroke-width="1.5" marker-end="url(#arrow)"/>
+<text x="373" y="470.25">观测</text>
+<text x="373" y="492.75">返回</text>
+<text x="373" y="515.25">模型</text>
+<path d="M212 601.5 V619.5" fill="none" stroke="#768aa0" stroke-width="1.5" marker-end="url(#arrow)"/>
+<rect x="64" y="622.5" width="296" height="62.25" rx="9" fill="#eaf0fa" stroke="#cad5e2"/>
+<text x="80" y="647.25">任务结束</text>
+<text x="80" y="670.5">最终结果 / 轨迹奖励</text>
+<path d="M212 684.75 V702.75" fill="none" stroke="#768aa0" stroke-width="1.5" marker-end="url(#arrow)"/>
+<rect x="64" y="705.75" width="296" height="45.75" rx="9" fill="#eaf0fa" stroke="#cad5e2"/>
+<text x="80" y="734.25">根据奖励更新模型参数</text>
+<path d="M64 728.25 H38 V430.5 H61" fill="none" stroke="#768aa0" stroke-width="1.5" stroke-dasharray="6 5" marker-end="url(#arrow)"/>
+<text x="32" y="780" class="small">实线回路：工具与用户观测进入下一轮</text>
+<text x="32" y="802.5" class="small">虚线回路：训练反馈用于参数更新</text>
+</svg>

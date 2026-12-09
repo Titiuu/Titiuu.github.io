@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="480" height="727.5" viewBox="0 0 480 727.5" role="img" aria-labelledby="title desc"><title id="title">评估资产沿生命周期积累</title><desc id="desc">调研阶段建立模型和性能基线，开发阶段积累核心用例，UAT 形成 Golden Set，生产数据进入回归、难题、分布抽样和后训练。</desc>
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#768aa0"/></marker></defs>
+<rect width="480" height="727.5" rx="13.5" fill="#f6f8fb"/>
+<style>text{font-family:"Noto Sans CJK SC","Microsoft YaHei",sans-serif;fill:#23364b;font-size:16px}.title{font-size:20px;font-weight:700}.head{font-size:18px;font-weight:700}.small{font-size:14px;fill:#526579}</style>
+<text x="24" y="29.25" class="title">评估资产沿生命周期积累</text>
+<text x="24" y="54" class="small">机制示意 · 箭头表示资产继续被使用</text>
+<rect x="20" y="73.5" width="440" height="112.5" rx="9" fill="#eaf0fa" stroke="#cad5e2"/>
+<text x="36" y="99" class="head">调研：选型与部署</text>
+<text x="36" y="132">业务能力样本 + 性能成本基线</text>
+<text x="36" y="162.75" class="small">用于模型选择、Prompt 与部署优化</text>
+<path d="M240 186 V210.75" fill="none" stroke="#768aa0" stroke-width="1.5" marker-end="url(#arrow)"/>
+<rect x="20" y="214.5" width="440" height="112.5" rx="9" fill="#eaf0fa" stroke="#cad5e2"/>
+<text x="36" y="240" class="head">开发：跑通业务</text>
+<text x="36" y="273">单元测试 + 核心用例 + 边界测试</text>
+<text x="36" y="303.75" class="small">接入代码检查与测试环境流水线</text>
+<path d="M240 327 V351.75" fill="none" stroke="#768aa0" stroke-width="1.5" marker-end="url(#arrow)"/>
+<rect x="20" y="355.5" width="440" height="112.5" rx="9" fill="#e9f4ef" stroke="#cad5e2"/>
+<text x="36" y="381" class="head">UAT：固定业务标准</text>
+<text x="36" y="414">Golden Set + 业务评分依据</text>
+<text x="36" y="444.75" class="small">保留为后续候选版本的验收基线</text>
+<path d="M240 468 V492.75" fill="none" stroke="#768aa0" stroke-width="1.5" marker-end="url(#arrow)"/>
+<rect x="20" y="496.5" width="440" height="207" rx="9" fill="#fff2e5" stroke="#cad5e2"/>
+<text x="36" y="522.75" class="head">生产运营：持续产生新数据</text>
+<rect x="36" y="537" width="408" height="78" rx="9" fill="white" stroke="#cad5e2"/>
+<text x="52" y="559.5">回归集 → 保护已有能力</text>
+<text x="52" y="582">难题集 → 归因与专项优化</text>
+<text x="52" y="603.75">分布抽样 → 估计线上效果</text>
+<path d="M240 615 V630" fill="none" stroke="#768aa0" stroke-width="1.5" marker-end="url(#arrow)"/>
+<text x="36" y="653.25">任务与轨迹积累 → 后训练</text>
+<text x="36" y="676.5" class="small">训练后仍回到业务评估与版本验收</text>
+</svg>
