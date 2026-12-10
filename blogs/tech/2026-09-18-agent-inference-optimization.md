@@ -4,8 +4,6 @@
 
 这些问题都合理，只是通常问早了。一个“模型很慢”的任务，可能是 10000 个输入 token 只需要生成一个 JSON，也可能是 200 个输入 token 却要连续生成几千个 reasoning token；还可能是模型本身每次只花 500ms，但中间串了六次工具调用，最后端到端等了十几秒。
 
-它们都叫 Agent，却不是同一种 workload。
-
 我更愿意先看任务的形状，再判断瓶颈。一个够用的第一版描述是：
 
 ```text
@@ -44,7 +42,7 @@ $$
 
 Prefill 可以同时处理一批输入 token，通常更容易把 GPU 的矩阵计算能力用起来。长输入会增加需要处理的 token 数，也会增加注意力计算和显存访问。
 
-标准 full attention 的计算量随序列长度近似按平方增长；朴素实现还会显式存放同样按平方增长的注意力中间矩阵。FlashAttention 没有把 full attention 的计算复杂度改成线性，而是通过分块避免反复读写和完整物化中间矩阵，减少 HBM 与片上 SRAM 之间的数据搬运。它优化的是硬件执行方式，数学结果仍是精确 attention。[FlashAttention 论文](https://arxiv.org/abs/2205.14135)对这件事有完整推导。
+标准 full attention 的计算量随序列长度近似按平方增长；朴素实现还会显式存放同样按平方增长的注意力中间矩阵。FlashAttention 没有把 full attention 的计算复杂度改成线性，而是通过分块避免反复读写和完整物化中间矩阵，减少 HBM 与片上 SRAM 之间的数据搬运。它优化的是硬件执行方式，数学结果仍是精确 attention。FlashAttention 论文对这件事有完整推导。
 
 ### 2. Decode：一个 token 接一个 token 生成
 
@@ -59,7 +57,7 @@ Prefill 可以同时处理一批输入 token，通常更容易把 GPU 的矩阵�
 
 自回归模型不能在不知道前一个 token 的情况下直接生成后一个 token。于是，生成 N 个 token，至少要经历 N 次按顺序推进的 Decode step。
 
-这里不能简单说成“每次都重新计算整个上下文”。更准确的说法是：每生成一个 token，都要进行一次新的模型前向计算；历史 token 的 Key/Value 通常已经放在 KV Cache 中，不再重复计算，但模型仍然需要读取权重，并访问与当前序列相关的 KV Cache。
+每生成一个 token，都要进行一次新的模型前向计算；历史 token 的 Key/Value 通常已经放在 KV Cache 中，不再重复计算，但模型仍然需要读取权重，并访问与当前序列相关的 KV Cache。
 
 输出阶段常见两个相近但不完全相同的指标。TPOT（Time Per Output Token）通常指除首 token 外的平均生成时间；ITL（Inter-Token Latency）记录相邻 token 之间的间隔，可以继续观察 p50、p95 和抖动。如果输出 token 数为 $N_{out}$，端到端模型时间可以粗略写成：
 
@@ -67,7 +65,7 @@ $$
 T_{model}\approx TTFT+(N_{out}-1)\times TPOT
 $$
 
-Decode 经常受到显存带宽、KV Cache 访问和小 batch 下 GPU 利用率的影响，所以在很多场景中会表现出“带宽和数据搬运比纯计算更容易成为瓶颈”的倾向。但这不是永远成立的定律，模型架构、batch、Kernel 和硬件都会改变结果。
+Decode 经常受到显存带宽、KV Cache 访问和小 batch 下 GPU 利用率的影响，所以在很多场景中会表现出“带宽和数据搬运比纯计算更容易成为瓶颈”的倾向。具体瓶颈随模型架构、batch、Kernel 和硬件变化。
 
 ### 3. 实测：缓存命中时，输入和输出的边际时延
 
@@ -246,7 +244,7 @@ Total Parameters：所有 expert 加起来的参数量
 Active Parameters：每个 token 实际激活的参数量
 ```
 
-DeepSeek-V3 的技术报告给出的规模是 671B 总参数、每个 token 激活 37B 参数，并采用 MLA 和 MoE 结构。[DeepSeek-V3 Technical Report](https://arxiv.org/abs/2412.19437)
+DeepSeek-V3 的技术报告给出的规模是 671B 总参数、每个 token 激活 37B 参数，并采用 MLA 和 MoE 结构。DeepSeek-V3 Technical Report
 
 这解释了为什么不能只用模型总参数量排序速度：35B-A3B 的 active compute 可能低于 27B Dense。但 MoE 也增加了 Dense 没有的工作：
 
@@ -280,7 +278,7 @@ batch/session 数 × 层数 × KV head 数 × head dimension
 × 2（K 和 V）× token 数 × 数据类型字节数
 ```
 
-[GQA（Grouped-Query Attention）](https://arxiv.org/abs/2305.13245)让多个 Query head 共享较少的 KV head，从而减少 KV Cache。MLA（Multi-head Latent Attention）进一步压缩需要缓存的 latent 表征。两者都在模型架构层面改变了“每个历史 token 要保存多少状态”。
+GQA（Grouped-Query Attention）让多个 Query head 共享较少的 KV head，从而减少 KV Cache。MLA（Multi-head Latent Attention）进一步压缩需要缓存的 latent 表征。两者都在模型架构层面改变了“每个历史 token 要保存多少状态”。
 
 KV Cache 越小，带来的不只是单请求省显存：同一张 GPU 可以容纳更多 session，Prefix Cache 更不容易被淘汰，并发时也更不容易因为 KV 不够而排队。因此在长上下文 Agent 里，模型架构和 runtime 的 KV 管理要一起看。
 
@@ -398,9 +396,9 @@ Tool 原始结果
 第 3 轮：[系统提示词][用户请求][工具结果 A][工具结果 B]
 ```
 
-后续请求天然拥有共同前缀。如果 serving 层缓存了这个前缀，下一轮就不需要再次计算已经处理过的 token。vLLM 的 Automatic Prefix Caching 和 SGLang 的 Radix Cache 都在解决这类问题：把已经计算过的 KV Cache 按块或树状前缀保存，并在后续请求中复用。[vLLM Automatic Prefix Caching](https://docs.vllm.ai/en/latest/features/automatic_prefix_caching/)、[SGLang Session-Aware Radix Cache](https://docs.sglang.io/docs/advanced_features/session_radix_cache)
+后续请求天然拥有共同前缀。如果 serving 层缓存了这个前缀，下一轮就不需要再次计算已经处理过的 token。vLLM 的 Automatic Prefix Caching 和 SGLang 的 Radix Cache 都在解决这类问题：把已经计算过的 KV Cache 按块或树状前缀保存，并在后续请求中复用。vLLM Automatic Prefix Caching、SGLang Session-Aware Radix Cache
 
-但缓存不是“打开开关就必然有效”。以下变化都可能破坏前缀：
+以下变化会破坏共同前缀，降低缓存复用：
 
 ```text
 每轮重写 system prompt
@@ -414,7 +412,7 @@ JSON 序列化顺序变化
 
 ### 4. 用结构化输出减少废话、解析失败和重试
 
-如果下游只需要 JSON，不要只在 prompt 里反复写“必须返回合法 JSON，不能有 Markdown，不能补充解释”。应该在推理服务中使用 JSON Schema、regex 或 grammar 等约束机制。SGLang 的[结构化输出文档](https://docs.sglang.io/docs/advanced_features/structured_outputs)列出了 JSON Schema、Regex 和 EBNF 等方式。
+如果下游只需要 JSON，不要只在 prompt 里反复写“必须返回合法 JSON，不能有 Markdown，不能补充解释”。应该在推理服务中使用 JSON Schema、regex 或 grammar 等约束机制。SGLang 的结构化输出文档列出了 JSON Schema、Regex 和 EBNF 等方式。
 
 Structured Decoding 的直接目标是格式约束，不是让每个 Decode step 都变快。它可能增加约束处理成本，但通常可以减少三类浪费：
 
@@ -509,7 +507,7 @@ GPU KV 占用
 
 融合量化 Kernel 通常更有机会把带宽收益兑现出来。如果低精度权重每次都先单独反量化成 BF16，再调用普通矩阵乘，额外的数据转换可能吞掉收益。不同格式还会影响 scale 的存储和读取方式，不能只比较“每个参数占几 bit”。
 
-**KV Quantization** 量化上下文对应的 Key/Value。它的主要价值是让同样的 GPU 显存容纳更多历史 token，从而提高长上下文并发或缓存保留率。SGLang 的[量化 KV Cache 文档](https://docs.sglang.io/docs/advanced_features/quantized_kv_cache)也提醒了一个重要条件：如果 attention Kernel 没有直接高效处理低精度 KV，量化后的转换成本可能抵消收益。
+**KV Quantization** 量化上下文对应的 Key/Value。它的主要价值是让同样的 GPU 显存容纳更多历史 token，从而提高长上下文并发或缓存保留率。SGLang 的量化 KV Cache 文档也提醒了一个重要条件：如果 attention Kernel 没有直接高效处理低精度 KV，量化后的转换成本可能抵消收益。
 
 两类量化也可以组合，但它们的验证方式不同：
 
@@ -539,7 +537,7 @@ Target model：一次验证这 5 个 token
 结果：如果大部分被接受，就少做几次串行 target step
 ```
 
-原始研究表明，这种方法可以在不改变目标模型输出分布的前提下加速生成；但真实收益取决于接受长度、draft model 的成本、batch、采样设置和实现方式。[Leviathan 等人的 ICML 论文](https://proceedings.mlr.press/v202/leviathan23a.html)给出了基本算法。
+原始研究表明，这种方法可以在不改变目标模型输出分布的前提下加速生成；但真实收益取决于接受长度、draft model 的成本、batch、采样设置和实现方式。Leviathan 等人的 ICML 论文给出了基本算法。
 
 可以把一次 speculative iteration 拆成三步：
 
@@ -561,7 +559,7 @@ target forward 次数
 启用前后的 TPOT 和 GPU 利用率
 ```
 
-MTP（Multi-Token Prediction）和 EAGLE 等方法可以看作不同的候选 draft/预测机制，是否有效取决于目标模型是否提供对应训练结构、runtime 是否支持以及 workload 的生成分布。不能把“支持 speculative decoding”直接等同于“一定加速”。
+MTP（Multi-Token Prediction）和 EAGLE 等方法可以看作不同的候选 draft/预测机制，是否有效取决于目标模型是否提供对应训练结构、runtime 是否支持以及 workload 的生成分布。
 
 它更适合短输入长输出和需要生成大量 reasoning token 的任务。对于只输出几十个 token 的结构化抽取，能优化的 Decode 步数有限，通常不应排在 prompt 压缩和 Prefix Cache 前面。
 
@@ -569,7 +567,7 @@ MTP（Multi-Token Prediction）和 EAGLE 等方法可以看作不同的候选 dr
 
 Serving 系统要同时服务许多不同长度的请求。传统静态 batch 往往要等一批请求都结束，才能换下一批；continuous batching 会在请求完成或新请求到来时动态调整 batch，让 GPU 更持续地工作。
 
-Paged KV Cache 把每个请求的 KV Cache 切成固定大小的块，像操作系统分页一样管理显存。它减少了按最大长度预留连续空间造成的浪费，也使共享 KV block 和请求调度更容易实现。具体设计来自 vLLM 的 [PagedAttention 论文](https://arxiv.org/abs/2309.06180)，实现细节可参考 [vLLM 文档](https://docs.vllm.ai/en/latest/design/paged_attention/)。
+Paged KV Cache 把每个请求的 KV Cache 切成固定大小的块，像操作系统分页一样管理显存。它减少了按最大长度预留连续空间造成的浪费，也使共享 KV block 和请求调度更容易实现。具体设计来自 vLLM 的 PagedAttention 论文，实现细节可参考 vLLM 文档。
 
 在早期或较简单的连续内存方案中，一个请求往往要按最大长度预留连续 KV 空间，而请求最终会生成多长在开始时并不知道。这会形成内部碎片，扩容和搬迁也不便宜。Paged KV 把逻辑上的连续序列映射到物理上不连续的 block：
 
@@ -604,13 +602,13 @@ Chunked Prefill 的目标不一定是让这个长请求本身更快，而是降�
 
 FlashAttention、FlashInfer、FlashMLA、Fused MoE、CUDA Graph 等名字背后，解决的是不同的硬件执行问题：减少显存搬运、融合多个小操作、优化 MoE 的 token dispatch、降低 Kernel launch 开销，或让 GPU 更稳定地执行重复形状的计算。
 
-不同模型和不同阶段也可能需要不同 backend。MHA、MLA、GDN 等注意力结构的内存访问方式不同；Prefill 和 Decode 的 batch 形状也不同。SGLang 的[Attention Backend 文档](https://docs.sglang.io/docs/advanced_features/attention_backend)提供了这种“按模型与 workload 选择 backend”的例子。
+不同模型和不同阶段也可能需要不同 backend。MHA、MLA、GDN 等注意力结构的内存访问方式不同；Prefill 和 Decode 的 batch 形状也不同。SGLang 的Attention Backend 文档提供了这种“按模型与 workload 选择 backend”的例子。
 
 因此不要只因为某个项目的 benchmark 里某个 Kernel 更快，就默认它适合自己的生产流量。要使用真实模型、真实输入长度、真实并发和真实采样参数测试。
 
 ### 6. P/D Disaggregation：规模上来以后再拆 Prefill 和 Decode
 
-Prefill 更偏计算密集，Decode 更偏 KV Cache 和内存访问。SGLang 的[Prefill-Decode Disaggregation 文档](https://docs.sglang.io/docs/advanced_features/pd_disaggregation)把它们描述成两类不同的资源需求，并允许把 Prefill 和 Decode 放到不同 GPU 池中。
+Prefill 更偏计算密集，Decode 更偏 KV Cache 和内存访问。SGLang 的Prefill-Decode Disaggregation 文档把它们描述成两类不同的资源需求，并允许把 Prefill 和 Decode 放到不同 GPU 池中。
 
 ```text
 Prefill GPU Pool
@@ -833,7 +831,7 @@ GPU 显存与 KV 占用
 单请求成本
 ```
 
-不要只用随机 token 长度的 benchmark 代表生产流量。至少要准备三组数据：缓存命中请求、缓存未命中请求，以及真实 Agent session trace。SGLang 的[Serving Benchmark 指南](https://docs.sglang.io/docs/developer_guide/bench_serving)提供了控制输入输出长度、清空缓存和采集 profile 的基本方式。
+不要只用随机 token 长度的 benchmark 代表生产流量。至少要准备三组数据：缓存命中请求、缓存未命中请求，以及真实 Agent session trace。SGLang 的Serving Benchmark 指南提供了控制输入输出长度、清空缓存和采集 profile 的基本方式。
 
 ## 十、按观测结果决定下一步
 

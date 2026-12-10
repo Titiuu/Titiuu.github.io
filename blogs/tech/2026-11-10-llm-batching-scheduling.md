@@ -532,8 +532,6 @@ SGLang 的源码将等待队列策略与 Prefill 准入、预算处理放在相�
 
 上线前用生产代表性流量进行小范围验证，保持可回退配置，观察请求形状和负载是否偏离实验条件。模型升级、精度变化、上下文增长、缓存结构变化，都可能让原来的预算失去适用性。
 
-最终应留下可以复现的选择依据：业务承诺是什么，请求怎样到达，哪种成本限制了系统，策略怎样改变了批次与完成顺序，以及这些变化带来了多少有效结果。后续流量变化时，沿着同样的观测链重新测量，就能判断应该调整哪一层。
-
 ## 参考资料
 
 1. [Orca: A Distributed Serving System for Transformer-Based Generative Models，OSDI 2022](https://www.usenix.org/conference/osdi22/presentation/yu)：迭代级调度与动态成员管理的基本机制。

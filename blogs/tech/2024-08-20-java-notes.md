@@ -143,7 +143,7 @@ class User {
 - 单线程大量拼接：用 `StringBuilder`。
 - 多线程共享同一个字符串缓冲区：用 `StringBuffer`，但实际工程中更常见的是避免共享可变对象。
 
-关于 `+` 拼接要注意版本差异。Java 8 及以前，`javac` 常把字符串拼接编译成 `StringBuilder.append` 链。Java 9 起，JEP 280 将字符串拼接改为基于 `invokedynamic` 和 `StringConcatFactory`，为运行时优化留下空间。无论哪个版本，在循环里大量拼接字符串都应优先考虑 `StringBuilder`。
+Java 8 及以前，`javac` 常把字符串拼接编译成 `StringBuilder.append` 链。Java 9 起，JEP 280 将字符串拼接改为基于 `invokedynamic` 和 `StringConcatFactory`，为运行时优化留下空间。无论哪个版本，在循环里大量拼接字符串都应优先考虑 `StringBuilder`。
 
 ### Exception 和 Error 的区别
 
@@ -247,7 +247,7 @@ Java 集合主要分为两大接口：
 
 `ArrayList` 底层是数组。容量不足时会创建更大的数组，并把旧元素复制过去。
 
-在常见 OpenJDK 实现中，新容量通常按旧容量的 1.5 倍增长；如果仍然不够，则直接扩到所需容量；如果超过最大数组限制，会走超大容量处理逻辑。这个结论适合回答 Java/OpenJDK 面试，但要知道具体实现可能随 JDK 版本变化。
+在常见 OpenJDK 实现中，新容量通常按旧容量的 1.5 倍增长；如果仍然不够，则直接扩到所需容量；如果超过最大数组限制，会走超大容量处理逻辑。具体增长策略随 JDK 实现和版本变化。
 
 ### HashMap 和 Hashtable 的区别
 
@@ -278,7 +278,7 @@ Java 集合主要分为两大接口：
 
 `HashMap` 不是并发容器，多线程同时读写可能出现数据覆盖、结构不一致、扩容期间异常行为等问题。
 
-Java 8 之前，扩容迁移使用头插法，在并发扩容时可能形成链表环，导致死循环。Java 8 改为尾插法并引入树化，避免了这个典型问题，但并不意味着 `HashMap` 可以并发写。并发场景应使用 `ConcurrentHashMap` 或外部同步。
+Java 8 之前，扩容迁移使用头插法，在并发扩容时可能形成链表环，导致死循环。Java 8 改为尾插法并引入树化，避免了这个典型问题。并发读写仍应使用 `ConcurrentHashMap` 或外部同步。
 
 ### ConcurrentHashMap 和 Hashtable 的区别
 

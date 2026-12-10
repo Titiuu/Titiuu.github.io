@@ -1,12 +1,8 @@
 # Aegra 项目解读：自托管 LangSmith Deployments 替代品是怎么实现的
 
-Aegra 的一句话定位很容易理解，但也很容易被说得过头：它是一个开源、自托管的 Agent Protocol server，目标是替代 LangSmith Deployments 这一层，而不是替代整个 LangSmith 平台。
+Aegra 是一个开源、自托管的 Agent Protocol server。它解决的问题是：已有 LangGraph agent，怎样用与 LangSmith Deployments 类似的 API，将它部署到自己的基础设施上运行。
 
-这一区分很重要。LangSmith 是一整套围绕 LLM 应用和 agent 的平台，包含 observability、evaluation、deployment、prompt / dataset / monitoring 等能力。Aegra 更聚焦：它要解决的是“我已经写好了 LangGraph agent，怎样用和 LangSmith Deployments 类似的 API，把它部署到自己的基础设施上运行”。
-
-先给结论：Aegra 没有另起一套 agent 框架。它由 **Agent Protocol 兼容层 + LangGraph 执行运行时 + PostgreSQL 状态持久化 + Redis worker 队列 + OpenTelemetry 观测导出** 组成，把 LangGraph agent 的生产运行能力从托管平台拆到用户自己的数据库、认证系统和部署环境中。
-
----
+Aegra 由 **Agent Protocol 兼容层 + LangGraph 执行运行时 + PostgreSQL 状态持久化 + Redis worker 队列 + OpenTelemetry 观测导出** 组成，把 LangGraph agent 的生产运行能力从托管平台拆到用户自己的数据库、认证系统和部署环境中。
 
 ## 一、Aegra 到底是什么
 
@@ -22,7 +18,7 @@ Aegra 官方 README 对自己的描述是“Self-hosted LangSmith Deployments al
 | Store | 跨 thread 可访问的 key-value / semantic storage |
 | Cron | 定时触发的 recurring run |
 
-这套抽象并不是 Aegra 自己随意发明的，而是来自 Agent Protocol / LangGraph Platform 的使用模型。Aegra 的价值在于：它尽量复用这个模型，同时把运行环境换成你自己的基础设施。
+这些抽象沿用 Agent Protocol / LangGraph Platform 的资源模型，便于已有 SDK 和客户端接入。
 
 典型调用方式仍然是 LangGraph SDK：
 
@@ -43,8 +39,6 @@ async for chunk in client.runs.stream(
 ```
 
 从使用者视角看，它像一个 LangSmith Deployment endpoint；从部署者视角看，它是一个可以自己运行、自己接数据库、自己写 auth handler、自己接 tracing backend 的服务端。
-
----
 
 ## 二、Aegra、Agent Protocol、LangSmith 的关系
 
@@ -75,8 +69,6 @@ Agent Chat UI / LangGraph Studio / CopilotKit / 自己的客户端
 > Aegra 是一个自托管的 LangSmith Deployments 替代实现，用相近的 SDK/API 模型运行 LangGraph agent。
 
 这也是它的工程边界。它不试图做完整 SaaS 工作台，而是优先把 agent 运行时最关键的东西补齐：API、状态、执行、流式输出、队列、认证、观测、定时任务。
-
----
 
 ## 三、它解决了什么问题
 
@@ -126,8 +118,6 @@ Aegra 的 observability 走 OpenTelemetry。它可以把 trace fan-out 到 Langf
 
 这和“平台内置 tracing”是不同取舍。Aegra 不提供一个完整的 LangSmith UI 替代品，而是把 trace 作为开放遥测数据导出，让团队接入已有观测栈。
 
----
-
 ## 四、API 层：FastAPI 承载 Agent Protocol 资源
 
 Aegra 的服务入口在 `libs/aegra-api/src/aegra_api/main.py`。这里可以看到它的基本形态：一个 FastAPI application，挂载 health、assistants、threads、runs、stateless runs、crons、store 这些 router。
@@ -152,11 +142,9 @@ FastAPI app
 5. 根据 Redis 配置启动 broker、executor、lease reaper。
 6. 根据 cron 配置启动 cron scheduler。
 
-这说明 Aegra 不是“一个简单 FastAPI wrapper”。FastAPI 只是协议入口，真正的运行语义在背后的服务层：graph 加载、run 准备、执行器、stream broker、状态更新和恢复逻辑。
+FastAPI 承载协议入口，服务层实现运行语义：graph 加载、run 准备、执行器、stream broker、状态更新和恢复逻辑。
 
 它还支持 custom routes。`main.py` 中会先尝试加载用户配置的 FastAPI app，再把 Aegra 的核心 routers 合并进去。这让用户可以把自己的业务 API 和 Agent Protocol API 放在同一个服务里，并选择是否对 custom routes 应用 Aegra auth dependency。
-
----
 
 ## 五、Graph 加载：把 LangGraph 代码变成可运行服务
 
@@ -197,8 +185,6 @@ per-request graph copy
 ```
 
 这样 thread state、checkpoint history、store 数据就不会只存在内存里。对 long-running agent 来说，这正是“部署运行时”和“本地脚本”的分界线。
-
----
 
 ## 六、Run 执行：从本地任务到 Redis worker
 
@@ -260,15 +246,13 @@ worker 拿到 run id 后不会直接执行，而是先到 PostgreSQL 里抢 leas
 
 `LeaseReaper` 会扫描 expired lease，把 run 重置为 pending，再重新入队。新的 worker 从 PostgreSQL checkpoint 恢复执行。
 
-这里的设计重点不是“永不失败”，而是失败后状态仍然在数据库里，任务可以被另一个 worker 接手。
+失败后状态仍保留在数据库里，另一个 worker 可以接手恢复。
 
 ### 4. 跨实例取消
 
 取消请求可能打到任意 API 实例，而 run 可能在另一台实例上执行。Aegra 用 Redis pub/sub 广播 cancel message，真正执行 run 的 worker 收到后取消本地 task，并把 run 状态更新为 interrupted。
 
 这也是为什么生产模式需要 Redis：它不只是 job queue，也是跨实例事件传播通道。
-
----
 
 ## 七、Streaming：SSE、replay buffer 和断线重连
 
@@ -294,8 +278,6 @@ Agent 产品不能只返回最终结果。用户通常需要看到 token、工�
 断线重连时，客户端带上 `Last-Event-ID`，Aegra 会先 replay 已存事件，再继续订阅 live event。生产模式下，worker 和 SSE 连接可以在不同实例上：worker 把事件 publish 到 Redis，API 实例上的 broker 再把事件转给客户端。
 
 这个设计对 agent 很实用。因为 agent run 可能很长，中间可能调用外部 API、等待人类审批、执行工具或遇到网络抖动。如果一次断线就丢失输出，用户体验会很差；如果断线就强制取消 run，也不适合后台任务。Aegra 支持 `on_disconnect="continue"`，让 run 继续在后台执行，之后再重新连接拿结果。
-
----
 
 ## 八、Cron、Checkpoint、Store、Human-in-the-loop 和 Observability
 
@@ -464,7 +446,7 @@ span 出生时，`SpanEnrichmentProcessor.on_start()` 会读取这个 contextvar
 | `langfuse.trace.metadata.thread_id` | 当前 thread_id，用于和业务 thread 对齐 |
 | `langfuse.trace.metadata.graph_id` | 当前 graph_id |
 
-这里有一个容易混淆的点：Aegra 也会把观测 metadata 放进 LangGraph run config 的 `metadata` 字段，但这不是保存业务状态。它更像“给本地调用链随身携带的标签”。这些标签最后会落到 span attributes 上，供外部观测系统检索；它们不是 PostgreSQL 里的 thread state，也不是 LangGraph checkpoint。
+Aegra 将观测标签放进 LangGraph run config 的 `metadata` 字段，随后传播到 span attributes，供外部观测系统检索。业务 thread state 和 checkpoint 通过各自的持久化路径保存。
 
 所以 Observability 和 thread / checkpoint 的边界是这样的：
 
@@ -479,8 +461,6 @@ span 出生时，`SpanEnrichmentProcessor.on_start()` 会读取这个 contextvar
 换句话说，checkpoint 是“还能不能继续执行”的依据，thread state 是“服务端如何管理这个会话和 run”的依据，trace 是“执行时发生过什么”的旁路记录。trace 丢了不会阻止 thread resume；checkpoint 丢了则无法从中断点恢复。
 
 最终 trace 通过 OTLP HTTP 发到后端。Aegra 不复制 LangSmith 的完整 tracing 产品，而是把运行时埋点导出到开放协议里；UI、采样、告警、留存和权限控制交给你选择的观测系统。
-
----
 
 ## 九、和 LangSmith 的差异到底在哪里
 
@@ -500,8 +480,6 @@ span 出生时，`SpanEnrichmentProcessor.on_start()` 会读取这个 contextvar
 
 如果团队已经有自己的 infra、auth、observability、数据治理要求，只想要一个可控的 LangGraph agent server，Aegra 的定位就更清晰：它把运行层抽出来，让你用熟悉的 LangGraph SDK 调用自己的服务。
 
----
-
 ## 十、Aegra 的工程取舍
 
 源码读下来，Aegra 最有价值的是几条务实的边界，功能数量反而不是重点。
@@ -515,22 +493,6 @@ span 出生时，`SpanEnrichmentProcessor.on_start()` 会读取这个 contextvar
 第四，**观测走开放协议**。Aegra 不试图绑定自己的 tracing UI，而是把 OpenTelemetry 作为默认出口。这降低了平台锁定，但也意味着你需要自己选择和维护观测后端。
 
 第五，**它承认自己的边界**。feature matrix 里明确列出 MCP server、A2A protocol 是 coming soon，RemoteGraph、encryption at rest、webhook callbacks、rate limiting、multi-org workspaces 等暂未规划。这比声称“完整替代 LangSmith”更诚实，也更容易判断是否适合当前项目。
-
----
-
-## 结论
-
-Aegra 可以理解成一个“开源版 Agent Server”：它站在 Agent Protocol 和 LangGraph 生态上，提供可自托管的 assistants / threads / runs / store / cron API，用 PostgreSQL 保存状态，用 Redis 承担生产队列和跨实例事件，用 OpenTelemetry 把 trace 发到外部观测系统。
-
-它和 LangSmith 的关系不是简单竞争，而是层级不同：
-
-- Agent Protocol 定义 agent 服务应该如何被调用。
-- LangSmith Deployment 是 LangChain 官方平台里的生产部署运行时。
-- Aegra 是这个运行时思路的开源自托管实现。
-
-如果你的需求是完整的 agent 开发、调试、评估、监控和团队协作平台，LangSmith 的覆盖面更大。如果你的核心问题是“我想把 LangGraph agent 跑在自己的数据库和基础设施里，并继续使用熟悉的 SDK/API”，Aegra 解决的正是这个问题。
-
----
 
 ## 参考资料
 

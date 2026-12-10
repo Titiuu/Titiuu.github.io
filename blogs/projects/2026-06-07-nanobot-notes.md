@@ -1,6 +1,6 @@
 # nanobot 源码解读：Dream 记忆引擎与自治 Agent 的设计
 
-nanobot 是一个 Python 实现的轻量级个人 AI 助手框架。源码读下来，它在几个关键设计上的选择值得仔细看——有些是它独特的贡献，有些是它对已有趋势的工程实现，但合在一起构成了一套自洽的 Agent 设计思路。
+nanobot 是一个 Python 实现的轻量级个人 AI 助手框架。我关注它怎样维护长期记忆、给 Agent 提供运行状态，以及在上下文压缩后继续追踪目标。
 
 这篇文章聚焦四个技术点：
 
@@ -11,11 +11,9 @@ nanobot 是一个 Python 实现的轻量级个人 AI 助手框架。源码读下
 
 最终指向同一个思路：**把 agent 当成一个需要长期自我维护的进程，而不是每次对话都从零开始的请求-响应函数**。Dream 是这套思路最彻底的体现。
 
----
-
 ## 一、定位：受 openclaw 启发的独立 Python 实现
 
-nanobot 和 openclaw 的关系容易搞混。事实是：nanobot 在 skill 系统的格式和元数据约定上兼容 openclaw，设计理念上受其启发，但它是**完全独立的 Python 实现**——独立 git 历史、独立作者（Xubin Ren / HKUDS）、独立代码库、不同技术栈（Python vs TypeScript）。
+nanobot 在 skill 系统的格式和元数据约定上兼容 openclaw，设计理念上受其启发，但它是**完全独立的 Python 实现**——独立 git 历史、独立作者（Xubin Ren / HKUDS）、独立代码库、不同技术栈（Python vs TypeScript）。
 
 两者的对比：
 
@@ -29,15 +27,13 @@ nanobot 和 openclaw 的关系容易搞混。事实是：nanobot 在 skill 系�
 
 nanobot 的几个最独特设计，恰恰是 openclaw 没有的。
 
----
-
 ## 二、Dream：让 LLM 自己编辑自己记忆的自治系统
 
 Dream 是 nanobot 最核心的记忆维护机制。它没有采用传统的 RAG 或向量搜索方案，而是**定期唤醒 LLM，提供受限的文件编辑工具，让它自行读写长期记忆文件**。
 
-### 2.1 为什么不是向量搜索？
+### 2.1 用文件组织长期记忆
 
-传统 Agent 记忆方案通常是把对话向量化，检索时做相似度匹配。这种做法有两个根本问题：第一，检索出的片段缺乏结构化组织，同一个事实可能在不同片段中互相矛盾；第二，记忆会无限膨胀，没有"清理"和"去重"的概念。
+只追加对话片段再按相似度检索，会留下事实冲突和重复条目，需要额外设计整理与去重流程。nanobot 把整理工作交给后台文件编辑任务。
 
 nanobot 的选择完全不同：**长期记忆就是 workspace 里的四个 Markdown 文件**（`SOUL.md`、`USER.md`、`memory/MEMORY.md`、`skills/<name>/SKILL.md`），Dream 定期用一个 LLM turn 去编辑它们。
 
@@ -127,8 +123,6 @@ dream: periodic memory consolidation
 
 把 LLM 的输出当做数据库写入来管理——用版本控制保证可回滚性——这是 Dream 设计中最务实的决策之一。
 
----
-
 ## 三、Ephemeral Mode：不留痕迹的 Agent Turn
 
 Dream 的另一个关键依赖是一个叫 Ephemeral Mode 的机制。它的含义是：**运行一个完整的 Agent turn，但不留下任何会话痕迹**。
@@ -147,8 +141,6 @@ Dream 的另一个关键依赖是一个叫 Ephemeral Mode 的机制。它的含�
 Dream session 使用特殊的 key 前缀 `dream:`（如 `dream:20260607-143000`），而且只保留最近 10 个 dream session 文件。AutoCompact 的 session TTL 机制也显式排除了以 `dream:` 开头的 session，防止 Dream 的会话被当做普通空闲会话压缩掉。
 
 Ephemeral Mode 本质上是给 Agent 运行时提供了一个"后台任务"的执行容器：可以修改文件，但不能污染用户可见的对话历史。
-
----
 
 ## 四、Always Skills：自动注入上下文的能力加载
 
@@ -185,8 +177,6 @@ nanobot 默认带了两个 `always: true` 的 skill：
 普通的 skill 索引有一个根本问题：**Agent 不可能查找自己不知道存在的东西**。如果 Agent 不知道"有一种方式可以检查自己的运行时状态"，它就不会去加载 my skill。如果 Agent 不知道"有一个两阶段记忆系统可以用来搜索历史"，它就不会去加载 memory skill。
 
 Always Skills 解决了这个元认知缺口——让 Agent 在每一步都"知道"这些能力的存在，而不需要在索引中主动发现。
-
----
 
 ## 五、Self Tool（my）：Agent 的自我感知
 
@@ -231,9 +221,7 @@ RESTRICTED（可改但有限制）：
 
 `my set` 有一个特殊的目标叫 scratchpad——本质上是 `_runtime_vars` 这个 dict。Agent 可以把任意 JSON-safe 的值存进去，跨 turn 保持，但进程重启后丢失。上限 64 个 key，嵌套深度不超过 10 层。
 
-Scratchpad 的设计很克制：它不是"长期记忆"（那是 Dream 的职责），而是"这次对话里临时需要记住的东西"。比如"用户刚才说要先处理 A 再处理 B，但中间被其他消息打断了"——这个信息不需要写进 MEMORY.md，但需要在本次对话中保持。
-
----
+Scratchpad 保存当前对话中的临时状态，长期记忆由 Dream 维护。比如"用户刚才说要先处理 A 再处理 B，但中间被其他消息打断了"——这个信息不需要写进 MEMORY.md，但需要在本次对话中保持。
 
 ## 六、Sustained Goals：跨 Turn 的目标追踪
 
@@ -264,8 +252,6 @@ Goal (active):
 
 与 Sustained Goal 配合的还有一个 `turn_continuation` 机制：当一个 turn 达到迭代上限但目标未完成时，系统可以自动启动一个"透明延续切片"，对用户来说看到的是一个连续的响应，但背后可能是多次 LLM 调用。Sustained Goal 最多支持 12 轮透明延续。
 
----
-
 ## 七、Workspace 上下文文件：专用 Bot 的最小配置框架
 
 nanobot workspace 里的一组上下文文件共同组成了按职责划分的最小框架，并非零散配置。我在之前的笔记里已经详细梳理过各文件的用途，这里只从"专用 Bot 改造"的角度重新组织。
@@ -293,20 +279,6 @@ Dream 会自动维护 `SOUL.md` 和 `USER.md`，所以这两个文件的长期�
 4. **按需写 `HEARTBEAT.md`**：只有真正需要周期性巡检的场景才加
 
 这套设计的关键洞察是：**上下文文件的职责分离 = 让 AI 和人类都能理解"改什么会影响什么"**。不会出现"改了某个配置项，结果发现影响了 Agent 的行为模式"这种意外。
-
----
-
-## 八、总结：nanobot 的设计哲学
-
-回头看这些设计，它们背后有三个选择值得关注。
-
-**第一，记忆系统选择文件编辑而非向量检索。** 2025 年 Letta/MemGPT 的基准测试中，简单文件系统方案（74%）已经反超了向量+图谱混合方案（68.5%）。nanobot 的 Dream 是这个路线上的一个独特实现：两阶段管道让实时摘要和定期编辑解耦，属性标签协议让 Consolidator 和 Dream 之间有了结构化的交接语言，Git 版本控制让每次 Dream 运行都有审计轨迹和回滚能力。问题不是"文件 vs 向量"谁对——文件路线已经在赢——而是怎么把文件编辑做得可靠、可恢复、能自动去重。
-
-**第二，Agent 自省在生产框架里是罕见的。** Self Tool 让 Agent 能回答"我现在用什么模型、跑在第几步、消耗了多少 token"，这在研究界有探索（VIGIL、Context Rot Detection MCP），但在生产框架里暴露为一个 agent 可直接调用的工具，确实是 nanobot 的独特选择。配合三层安全边界（BLOCKED/READ_ONLY/RESTRICTED），它在"让 agent 有自我感知"和"不让 agent 碰到底层基础设施"之间画了一条清晰的线。
-
-**第三，把 agent 当作需要长期自我维护的进程。** Sustained Goals 让目标在上下文压缩中存活，Always Skills 让核心能力不会在会话增长中被遗忘，Ephemeral Mode 让后台任务不污染用户可见的历史。这些设计单独看都不算大创新——Anthropic、GCC、Amp 都在探索类似的方向——但 nanobot 把它们整合进了一个统一的 Python 运行时，而且每个机制的边界都很清晰。
-
-从工程角度看，nanobot 最值得学习的可能是它对"让 LLM 参与系统自身的长期维护"所做的设计取舍：把文件编辑和状态感知能力提供给 LLM，再用协议和边界控制风险。
 
 ---
 

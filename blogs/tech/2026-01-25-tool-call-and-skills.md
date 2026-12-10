@@ -1,8 +1,8 @@
 # 从 Function Call 到 Skills：Agent 运行能力的历史发展
 
-讨论 agent 工程时，经常会把 **Function Call**、**Tool Call**、**MCP**、**CLI** 和 **Skills** 混在一起说。它们确实都和“让模型使用外部能力”有关，但不是同一种东西，也不是简单的替代关系。
+**Function Call**、**Tool Call**、**MCP**、**CLI** 和 **Skills** 分别涉及调用意图、工具接口、外部连接、命令执行与任务组织。理解它们，可以沿着模型发起请求、runtime 执行、结果回填这条链路展开。
 
-如果只说“模型调用工具”这件事，会漏掉最关键的工程边界：
+这些机制分别解决不同问题：
 
 - 早期 Function Call 解决的是：模型如何输出一个函数名和结构化参数。
 - 后来 agent 应用把这种能力内置化、产品化，形成更通用的 Tool Call。
@@ -10,8 +10,6 @@
 - MCP 标准化了连接，但工具描述、资源说明和 server instructions 仍然会占用上下文。
 - CLI 这类古老接口重新变重要，因为命令行本身就是外部能力接口，`--help`、`--list`、`--json` 这类交互模式也在模型训练数据里大量出现。
 - Skills 则是另一条路线：不把所有工具说明一次性塞进上下文，而是用分层披露治理复杂能力。
-
----
 
 ## 一、最小 Agent Loop：模型只发起调用，Runtime 才执行
 
@@ -62,8 +60,6 @@ runtime 做的事情包括：
 5. 把结果包装成 tool result，必要时压缩后再回填给模型。
 
 这就是后面所有机制的底座。Function Call、Tool Call、MCP、CLI、Skills 都没有改变“模型提出意图、runtime 执行动作”这个基本事实，只是在不同层面让这条链路更稳定、更可扩展或更省上下文。
-
----
 
 ## 二、Function Call：把“可调用函数”描述给模型
 
@@ -121,8 +117,6 @@ runtime 做的事情包括：
 
 > 让模型可以稳定地产生“调用某个函数及其参数”的结构化意图。
 
----
-
 ## 三、Tool Call：从函数扩展到运行时动作
 
 现代 API 里经常不再只说 Function Call，而是说 Tool Call。OpenAI 文档里也把 function calling 视为 tool calling 的一种形式：function 是由 JSON Schema 定义的特定工具，除此之外还可以有 built-in tools、custom tools、remote MCP servers、tool search 等更大的工具集合。
@@ -177,8 +171,6 @@ model
 
 这些问题发生在 runtime 和外部能力之间。
 
----
-
 ## 四、为什么会有 MCP：Tool Call 内置化之后的协议碎片
 
 Function Call 解决了“模型怎么输出函数名和参数”。Tool Call 进一步把这件事做成 agent runtime 的内置能力：工具不再只是应用临时传给模型的一组函数，而是平台、IDE、桌面 agent、云端 agent 都会长期维护的一组能力入口。
@@ -225,8 +217,6 @@ runtime -> 外部系统:
 ```
 
 MCP 主要解决第二段里的标准化和通信问题。它让外部能力可以被统一发现、统一描述、统一调用，而不是每个 host 各写一套私有协议。
-
----
 
 ## 五、MCP：解决通信标准化，但不消灭上下文成本
 
@@ -338,8 +328,6 @@ MCP 标准化了工具连接
 
 MCP、CLI 和 Skills 因此不是同一层的竞争关系。MCP 管连接协议，CLI 提供命令行能力面，Skills 管能力如何被模型按需发现和使用。
 
----
-
 ## 六、CLI：古老接口为什么重新变重要
 
 CLI 之所以值得单独讨论，是因为它不是 agent 时代才出现的新东西。恰恰相反，它是软件工程里最古老、最稳定的一类外部能力接口。
@@ -437,8 +425,6 @@ runtime 内部可以选择：
 
 模型不需要知道所有细节。它需要的是稳定的能力入口；runtime 需要的是可控的执行实现。
 
----
-
 ## 七、Skills：把复杂能力做成按需加载的任务包
 
 CLI 是一条路线：复用已有命令行生态，让模型借助训练数据里已经熟悉的命令行模式使用外部能力。
@@ -520,8 +506,6 @@ agent 不会因为选中了 skill 就把整个目录一次性塞进上下文，�
 
 所以 Skills 更像是“agent 能力的包管理和上下文管理机制”。它可以调用普通文件、脚本、MCP 工具、CLI 命令，也可以只是纯说明文档。它的核心是任务能力组织，不是一套新的底层协议。
 
----
-
 ## 八、放在同一张图里
 
 把 Function Call、Tool Call、MCP、CLI 和 Skills 放到同一条链路里，会更清楚：
@@ -582,8 +566,6 @@ flowchart TD
 
 MCP 提供标准连接，CLI 提供成熟操作面，Skills 提供任务级编排。真正的 agent runtime 会把它们组合起来，而不是强行选一个。
 
----
-
 ## 九、工程上应该怎么选？
 
 如果只是给模型一个很小的应用函数，例如查询订单、创建工单、计算价格，Function Call 或普通 Tool Call 就够了。重点是 schema 清楚、参数严格、runtime 校验到位。
@@ -618,27 +600,6 @@ Runtime:
 External Capabilities:
   MCP / CLI / API / 本地函数 / 浏览器 / subagent
 ```
-
-所以不要把这些概念排成简单的单线替代关系：
-
-```text
-Function Call -> Tool Call -> MCP -> CLI -> Skills
-```
-
-更准确的理解是：
-
-```text
-Function/Tool Call: 模型到 runtime 的调用接口
-MCP: runtime 到外部能力服务器的标准连接协议
-CLI: runtime 调用外部系统的成熟操作面
-Skills: agent 选择和组合复杂任务能力时的上下文组织方式
-```
-
-Function Call 让模型能够稳定地产生结构化调用意图；Tool Call 把这种能力扩展到更丰富的工具类型；MCP 让外部工具和上下文服务可以被标准化接入；CLI 让 agent 复用已有命令生态和开发者工作流；Skills 则让复杂能力不必一次性挤进上下文，而是按任务需要逐层展开。
-
-真正的 agent 工程，不只是“给模型更多工具”。更难的是让模型在合适的上下文里看到合适的能力，让 runtime 选择合适的执行形态，并以可控、可审计、可恢复的方式把外部世界接进来。
-
----
 
 ## 参考资料
 

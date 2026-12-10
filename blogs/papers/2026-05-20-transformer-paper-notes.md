@@ -6,14 +6,6 @@
 
 > 序列建模不一定需要 RNN，也不一定需要 CNN。只靠注意力机制，也能完成机器翻译这类复杂序列到序列任务。
 
-本文按三个问题展开：
-
-1. Transformer 出现前，序列模型遇到了什么问题？
-2. 注意力模块为什么能解决这些问题？
-3. 从数据流动的角度，训练和推理时 Transformer 到底在做什么？
-
----
-
 ## 一、论文背景及动机：为什么要摆脱 RNN？
 
 在 Transformer 之前，机器翻译、文本生成等任务通常使用 **Encoder-Decoder** 架构。Encoder 读入源语言句子，Decoder 逐步生成目标语言句子。
@@ -59,8 +51,6 @@ Transformer 的问题意识很直接：
 > 有没有一种结构，既能并行计算，又能让任意两个位置直接建立联系？
 
 答案就是 **Self-Attention**。
-
----
 
 ## 二、注意力模块为什么能解决背景问题？
 
@@ -197,8 +187,6 @@ Output = LayerNorm(x + Sublayer(x))
 [batch, seq_len, 512] -> [batch, seq_len, 512]
 ```
 
----
-
 ## 三、Transformer 整体架构
 
 Transformer 仍然是 Encoder-Decoder 架构，只是 Encoder 和 Decoder 内部不再使用 RNN。
@@ -228,7 +216,6 @@ flowchart LR
 | FFN 隐藏层维度 | 2048 |
 | Dropout | 0.1 |
 | Label smoothing | 0.1 |
-
 
 ![Encoder–Decoder 的连接与训练对齐](../../assets/images/transformer/encoder-decoder.svg)
 
@@ -279,8 +266,6 @@ Decoder 输出
 
 - **Masked Self-Attention**：生成目标句子时不能偷看未来 token。
 - **Cross-Attention**：Decoder 用当前目标端表示去查询 Encoder 的源句子表示。
-
----
 
 ## 四、从数据流动理解 Transformer：训练阶段
 
@@ -447,8 +432,6 @@ flowchart TD
 | Decoder 输出 | `[1, 4, 512]` | 每个目标位置的上下文表示 |
 | 词表 logits | `[1, 4, 37000]` | 每个位置预测下一个 token |
 
----
-
 ## 五、从数据流动理解 Transformer：推理阶段
 
 训练时目标答案已知，可以一次性并行喂给 Decoder。推理时答案未知，必须从左到右生成。
@@ -523,8 +506,6 @@ sequenceDiagram
 
 这里容易误解的一点是：Transformer 解决的是训练阶段的大量并行问题，尤其是 Encoder 和训练时 Decoder 的并行性。推理阶段的自回归生成仍然是一步一步的，因为当前 token 依赖前面已经生成的 token。
 
----
-
 ## 六、论文实验结果和历史意义
 
 论文主要在 WMT 2014 英德、英法机器翻译任务上验证 Transformer。
@@ -547,31 +528,6 @@ sequenceDiagram
 - BERT 主要使用 Encoder，适合理解类任务。
 - GPT 主要使用 Decoder，适合自回归生成。
 - T5 保留 Encoder-Decoder 思路，把任务统一成 text-to-text。
-
----
-
-## 七、用一句话总结 Transformer
-
-Transformer 的核心可以概括为：
-
-> 用 Self-Attention 作为序列建模的主干，让每个 token 能并行地、直接地、动态地读取其他 token 的信息。
-
-从数据流角度看，它做的事情很清楚：
-
-```text
-文本
- -> token ID
- -> embedding + position
- -> self-attention 建立上下文关系
- -> cross-attention 对齐源句子和目标句子
- -> FFN 提炼每个位置的表示
- -> 映射到词表概率
- -> 训练时算 loss，推理时逐步选 token
-```
-
-理解了这条链路，再看 BERT、GPT 或现代大模型，就不会只停留在“多头注意力很厉害”这句话上，而是能看清楚：模型内部的数据到底如何流动，信息又是怎样一步步被聚合和生成的。
-
----
 
 ## 参考资料
 

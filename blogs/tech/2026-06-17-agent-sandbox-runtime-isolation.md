@@ -1,8 +1,6 @@
 # Agent 沙箱运行时隔离：容器、受限进程、MicroVM 与 WASM 的技术路线对比
 
-Agent 沙箱最容易被误解成一个单点问题：是不是用了 Docker？是不是用了 Kubernetes？是不是套了一个虚拟机？
-
-真正运行过 coding agent、data agent 或 code interpreter 之后，会发现沙箱包含一组具体的工程边界，并不只是一个 runtime 名词：
+Agent 沙箱需要同时管理执行入口、文件、网络、资源与生命周期。选用 Docker、Kubernetes 或虚拟机之后，平台仍要明确这些边界：
 
 - Agent 要能执行命令、读写文件、安装依赖、跑解释器。
 - 这些动作来自 LLM 生成内容，默认不可信。
@@ -14,8 +12,6 @@ Agent 沙箱最容易被误解成一个单点问题：是不是用了 Docker？�
 > **控制面编排生命周期，数据面收口执行、文件、资源和网络，再用合适的隔离边界承载 workload。**
 
 这篇文章基于两类常见实现：容器型沙箱和受限进程型沙箱，进一步补充容器兼容增强运行时、MicroVM 沙箱平台和 WASM/WASI 三类路线。OS 原生沙箱和 Confidential Container 更适合作为特定场景下的增强能力，不单独当成主路线比较。
-
----
 
 ## 一、先统一模型：Agent 沙箱到底隔离什么？
 
@@ -59,8 +55,6 @@ flowchart TD
 2. **能力从哪里进入？** 命令、文件、端口、网络访问是否都经过统一控制面？
 3. **失败时能影响什么？** 最坏情况是单任务损坏、单节点损坏，还是跨租户泄漏？
 4. **状态如何结束？** TTL、清理、快照、审计是否是生命周期的一部分？
-
----
 
 ## 二、受限进程型沙箱：Linux 原语拼出的轻量边界
 
@@ -120,8 +114,6 @@ flowchart TD
 
 本地 macOS 和 Windows agent 也可以走同一个思路：不是一定要复制 Linux 的 bubblewrap，而是使用 OS 原生能力把默认权限降下来。例如 macOS 的 Seatbelt / App Sandbox / Virtualization.framework，Windows 的 AppContainer / Job Object / Hyper-V。它们都更像“最小权限执行器”，不是公有云多租户平台。
 
----
-
 ## 三、容器 / Pod 型沙箱：云端 Agent 的基础控制面
 
 容器型沙箱是云端 agent 平台最直观的路线：每个 agent workload 对应一个 Docker 容器或 Kubernetes Pod。
@@ -161,8 +153,6 @@ flowchart LR
 | 需要完整 Linux 工具链和包管理器 | 适合 |
 | 强对抗、多租户、公网不可信代码 | 需要叠加容器兼容增强运行时或 MicroVM 沙箱平台 |
 
----
-
 ## 四、容器兼容增强运行时：gVisor 与 Kata
 
 当普通容器的共享内核边界不够强，但又希望保留容器和 Kubernetes 的工程体验时，可以把隔离边界增强，而不是重写整套控制面。典型选择是 gVisor 和 Kata Containers。这一类的区分点不是“底层一定不是 VM”，而是**对上仍然表现为容器运行时**：接 Docker、containerd、Kubernetes RuntimeClass，尽量复用已有容器控制面。
@@ -178,9 +168,7 @@ Kata Containers 则把 Pod 跑在轻量 VM 里，目标是“像容器一样使�
 - 已有容器平台，希望通过 RuntimeClass 做增量增强。
 - SaaS code interpreter 这类需要执行外部用户代码的场景。
 
-不适合把它理解为“免费增强”。gVisor 要压测 syscall 和 I/O 性能，Kata 要接受 VM 开销和更复杂的调试链路。
-
----
+采用 gVisor 前需要压测 syscall 和 I/O 性能；采用 Kata 则需要评估 VM 开销和调试链路。
 
 ## 五、MicroVM 沙箱平台：强多租户边界
 
@@ -193,8 +181,6 @@ Firecracker 是 AWS 为 Lambda 和 Fargate 场景打造的 MicroVM 技术。它�
 代价是工程复杂度：需要 KVM，云上嵌套虚拟化不总是可用；镜像、内核、rootfs、网络、磁盘、快照都要管理；和 Kubernetes、CSI、CNI、日志采集的集成成本高于普通容器；GPU 和复杂设备透传也更麻烦。
 
 如果还需要解决“宿主或云平台管理员也不可信”的问题，可以在这条路线外叠加 Confidential VM / TEE，例如 Intel TDX、AMD SEV-SNP 或 confidential containers。它解决的是 workload 内部数据和执行状态的机密性，不是普通沙箱的替代品。
-
----
 
 ## 六、WASM/WASI 型沙箱：能力窄，但边界清晰
 
@@ -216,8 +202,6 @@ WebAssembly 不是提供完整 Linux，而是让代码编译成 WASM module，�
 - 需要启动数据库、浏览器、语言服务器等复杂进程。
 
 WASM 的优点是边界清晰、启动快、跨平台、能力授予明确。缺点是生态和兼容性与 Linux 沙箱不是一个层级。所以它更适合作为 agent runtime 的“插件沙箱”，而不是完整 coding agent 的主工作区。
-
----
 
 ## 七、选型对比与工程底线
 
@@ -286,9 +270,7 @@ WASM 的优点是边界清晰、启动快、跨平台、能力授予明确。缺
 - 内存状态默认不承诺持久化。
 - 清理失败要有补偿任务。
 
----
-
-## 八、结论：没有一种沙箱适合所有 Agent
+## 八、按工作负载选择运行时
 
 Agent 沙箱的技术选型，本质是三个目标之间的权衡：
 
@@ -309,7 +291,7 @@ Agent 沙箱的技术选型，本质是三个目标之间的权衡：
 
 如果是插件和小函数，WASM/WASI 反而可能是更干净的模型，因为它从一开始就不提供完整操作系统能力。
 
-真正成熟的 agent 沙箱架构不会押注单一 runtime，而是按 workload 分层：
+平台可按 workload 分配运行时：
 
 - 本地命令：受限进程。
 - 云端完整 Linux：容器 + gVisor/Kata，或独立 MicroVM 沙箱平台。
@@ -317,8 +299,6 @@ Agent 沙箱的技术选型，本质是三个目标之间的权衡：
 - 高敏数据：在主路线外叠加 Confidential VM/TEE。
 
 最后再用统一控制面把执行入口、文件、网络、资源、生命周期和审计全部收口。这样 agent 看到的是一个可工作的完整环境，而平台看到的是一个有边界、可治理、可回收的 sandbox。
-
----
 
 ## 参考资料
 

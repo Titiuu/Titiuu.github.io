@@ -8,8 +8,6 @@
 
 这篇文章就从上一篇停下的位置继续：先用矩阵回顾一层 Transformer 如何得到 hidden states，再沿着输出链路走到 logits、采样和自回归循环，最后看一个具体的开源 Decision Model——Laya——怎样把这条输出路径改成候选评分。
 
----
-
 ## 一、先回到 Transformer 的最后一层
 
 为了把每一步的维度讲清楚，先固定一组教学配置：
@@ -135,8 +133,6 @@ $$
 
 上面的 4096 只是方便讲解的假设，不是所有模型的真实配置；不同架构还会采用不同的归一化位置、激活函数、门控 FFN 和注意力实现。但这些差异不影响本文的分界线：Transformer backbone 最终交出一组 hidden states，输出侧从这里开始。
 
----
-
 ## 二、生成式 LLM 怎样把 hidden state 变成 token
 
 假设最后一层输出：
@@ -193,7 +189,6 @@ $$
 
 然后把每个位置的 logits 与正确 token 做交叉熵。实现中常把投影与交叉熵融合以减少中间张量的存取，但学习目标仍然是：让正确的下一个 token 获得更高分数。
 
-
 ![position-projection](../../assets/images/llm-output-side-laya/position-projection.svg)
 
 ### 2. 推理时只需要当前最后一个位置
@@ -218,8 +213,6 @@ KV Cache 避免每一步重新计算所有历史 token 的 K 和 V，但不能�
 
 这也是为什么“模型输出了 logits”和“用户拿到了回答”之间，还有一整套推理系统。
 
----
-
 ## 三、常见推理参数都在输出侧做了什么
 
 推理框架拿到词表 logits 后，可以先修改分数或删除候选，再选择 token。我们平时最常调整的生成参数，大多属于这一段。
@@ -236,7 +229,7 @@ KV Cache 避免每一步重新计算所有历史 token 的 K 和 V，但不能�
 | 禁止 token | 屏蔽指定 token | 防止产生某些特殊或业务禁用 token |
 | 约束解码 | 动态屏蔽非法 token | 保证输出符合 grammar、正则或 JSON Schema |
 
-### 1. Temperature：缩放分布，而不是给模型增加创造力
+### 1. Temperature：缩放候选分布
 
 Temperature 的常见形式是：
 
@@ -297,7 +290,6 @@ $$
 
 概率低于 0.08 的 E 和 F 会被移除。模型非常确定时，门槛随最大概率升高；模型犹豫时，更多候选可能留下。
 
-
 ![candidate-filters](../../assets/images/llm-output-side-laya/candidate-filters.svg)
 
 这些策略经常与 Temperature 组合使用。究竟先缩放、先惩罚还是先裁剪，会影响最终分布；不同推理框架的处理顺序和细节不一定完全相同。
@@ -319,8 +311,6 @@ Outlines、llguidance、XGrammar 等工具会把 Schema、正则或语法转换�
 ```
 
 因此，Structured Output 改变了每一步允许模型走的路径，没有取消逐 token 生成。
-
----
 
 ## 四、用一个四分类任务看完整输出路径
 
@@ -400,11 +390,9 @@ Decision Model 解决：
 
 它们都能让业务代码最终拿到 `duplicate_charge`，中间的数据流并不相同。
 
----
-
 ## 五、Laya 怎样直接给候选打分
 
-[Laya](https://huggingface.co/convaiinnovations/laya) 是 Convai Innovations 开源的非自回归 Decision Model，接口形态与 Jev 相近：输入一份 state 和若干 typed questions，返回 `choice`、`score` 或 `noul` 结果及其概率。项目方称它在部分任务上比 Jev 更快、效果更好；这些数字来自不同测试条件，不适合在这里直接当成横向结论。更值得看的，是它把架构和代码都公开了。
+Laya 是 Convai Innovations 开源的非自回归 Decision Model，接口形态与 Jev 相近：输入一份 state 和若干 typed questions，返回 `choice`、`score` 或 `noul` 结果及其概率。项目方称它在部分任务上比 Jev 更快、效果更好；这些数字来自不同测试条件，不适合在这里直接当成横向结论。更值得看的，是它把架构和代码都公开了。
 
 Laya 的英文 checkpoint 使用 ModernBERT-large 作为 backbone。公开配置显示，ModernBERT-large 有 28 层、hidden size 为 1024、16 个 attention heads。Laya 在其上增加 question-type embedding、两层 Transformer decision head、option-marker scorer，以及一个 act/escalate head。
 
@@ -425,7 +413,7 @@ choice question: 用户属于哪个意图？
 [SEP]
 ```
 
-每个 `[MASK]` 不是让模型恢复被遮住的单词，而是充当对应候选的 marker。代码会记录这些 marker 在序列中的位置，等 Encoder 和 Decision Head 算完后，再把它们的 hidden states 取出来。
+每个 `[MASK]` 充当对应候选的 marker。代码会记录这些 marker 在序列中的位置，等 Encoder 和 Decision Head 算完后，再把它们的 hidden states 取出来。
 
 为了与前面的例子连续，假设加入问题和四个候选后一共 160 个 token：
 
@@ -525,7 +513,6 @@ top-1 与 top-2 的差值
 
 这些特征经过一个小型 MLP，输出 act/escalate logits。也就是说，option scorer 回答“哪个候选更合适”，act head 再结合分布形状判断“是否应当执行或升级”。两条输出分支相关，但不是同一个分类头。
 
-
 ![marker-scoring](../../assets/images/llm-output-side-laya/marker-scoring.svg)
 
 ### 4. “一次 forward 回答多个问题”指的是 batching
@@ -534,10 +521,7 @@ Laya 的接口允许同一次调用提交多个问题。公开实现会为每个
 
 因此，“single forward pass”应理解为一次 batched model call，而不是把 state 只编码一遍、再让所有问题无成本复用同一份 hidden states。问题数量增加时，batch 中的序列和重复的 state 也会增加，只是这些计算可以并行执行。
 
-
 ![question-batch](../../assets/images/llm-output-side-laya/question-batch.svg)
-
----
 
 ## 六、把两条数据流放在一起
 
@@ -579,8 +563,6 @@ flowchart TD
 
 如果生成基线只输出单 token 的 `A/B/C/D`，串行解码差异会显著缩小。这时是否更快，主要取决于 backbone 大小、输入长度、batch、硬件和推理实现，不能只凭输出头的矩阵大小判断。Laya 更明确的区别，是训练和输出接口都围绕“候选决策”组织，而不是把类别继续包装成 token。
 
----
-
 ## 七、同样是 Temperature，在两个系统里含义不同
 
 生成式 LLM 和 Laya 都会执行类似的计算：
@@ -593,7 +575,7 @@ $$
 
 在生成式 LLM 中，Temperature 通常服务于采样。调低它，下一 token 的分布更集中；调高它，更多 token 有机会被抽中。它直接影响文本输出的随机性。
 
-Laya 的 Temperature 用于 post-hoc calibration。模型仍可确定性选择 argmax，只是通过缩放四个候选 logits，让报告的概率更接近验证集上的实际正确频率。Laya 的配置甚至会按问题类型和候选数量保存不同温度。这种校准并不能保证单次判断正确，也需要在自己的业务分布上重新验证。
+Laya 的 Temperature 用于 post-hoc calibration。模型仍可确定性选择 argmax，只是通过缩放四个候选 logits，让报告的概率更接近验证集上的实际正确频率。Laya 的配置甚至会按问题类型和候选数量保存不同温度。校准效果需要用业务验证集检验。
 
 同一个公式落在两条输出链上，一个主要控制“怎样采样下一个 token”，另一个主要修正“怎样解释候选分数”。这正好说明，理解输出侧不能只记住 Softmax 或某个参数名，还要看 logits 代表什么、候选空间怎样定义，以及系统在 Softmax 后究竟要采样、排序还是直接执行一个业务动作。
 
@@ -608,8 +590,6 @@ Laya 的 Temperature 用于 post-hoc calibration。模型仍可确定性选择 a
 ```
 
 两条路线共享 Transformer 的表示能力，差别集中在 hidden states 之后。我们平时看到的 Temperature、Top-p、重复惩罚和 Structured Output，都在调整第一条路线；Laya 则提供了第二条路线的一份可阅读、可运行的开源实现。
-
----
 
 ## 参考资料
 

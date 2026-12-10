@@ -6,11 +6,9 @@
 
 2026 年 9 月，TypeSafe AI 发布了 Jev，把这种错位摆到了台面上。它不生成字符串，而是接收状态和预定义问题，直接返回 Choice、Score 或 Noul，以及相应的概率。TypeSafe 把它称为 System One Model，口号是“Decisions, not strings”。
 
-Jev 刚刚发布，内部架构和独立评测都还很有限。现在就断言它会取代 LLM，证据显然不够。不过它提出了一个很值得验证的工程判断：Agent 并非每一步都需要生成。当一个子任务的输出很短、结构固定，而且答案空间能够提前定义时，我们也许应该停止优化“下一个 token 怎么写”，转而直接优化“有限候选中选哪个”。
+Jev 提出了一个值得验证的工程判断：Agent 并非每一步都需要生成。当一个子任务的输出很短、结构固定，而且答案空间能够提前定义时，我们也许应该停止优化“下一个 token 怎么写”，转而直接优化“有限候选中选哪个”。
 
 这篇文章就从这类任务出发，讨论 Structured Output 与 Decision Model 的区别、决策模型可能采用的实现路线、它的收益究竟来自哪里，以及在 Agent 系统中应该如何选择。
-
----
 
 ## 一、先看一个只有四个答案的 Agent 任务
 
@@ -122,7 +120,6 @@ tool = 'search_web' | 'query_database' | 'read_file' | 'ask_human'
 
 概念上，引擎把词表中的候选 token 映射到对应字节序列，再从当前解析状态试着消费整段字节。只有消费后仍保留合法续写路径的 token 才能放行。假设当前前缀是 `{"tool":"query`，token `_database` 可以推进状态，`_database"}` 也可能一次跨过多个文法边界；`_databaseX` 则会在末尾失败，必须整体屏蔽。这些 token 划分仅用于示意，实际取决于模型的 tokenizer。字节级实现还需要正确处理跨 token 的 UTF-8 字符和转义序列。
 
-
 ![token-grammar-boundaries](../../assets/images/jev-structured-output/token-grammar-boundaries.svg)
 
 令 $s_t$ 为当前文法状态，$A(s_t)$ 为允许的 token 集合，$z_t(v)$ 为 LM Head 给 token $v$ 的 logit。在温度为 1、没有其他采样过滤时：
@@ -157,7 +154,7 @@ for step in range(max_new_tokens):
 raise IncompleteOutput("达到长度上限")
 ```
 
-这不是某个库的可直接运行 API，但展示了两个状态如何同步推进：解析器跟踪结构，模型继续根据上下文预测下一个 token。完整对象结束后如何处理 EOS、可选空白和停止条件，取决于具体推理引擎。
+这段伪代码展示两个状态如何同步推进：解析器跟踪结构，模型继续根据上下文预测下一个 token。完整对象结束后如何处理 EOS、可选空白和停止条件，取决于具体推理引擎。
 
 #### 为什么不必每一步都完整遍历词表
 
@@ -179,7 +176,7 @@ JSONSchemaBench 收集了约一万个真实 JSON Schema，评估约束解码实�
 
 ### 2. Jev 暴露的是 typed decision 接口
 
-按照 TypeSafe 的[官方介绍](https://docs.typesafe.ai/introduction)，Jev 接收一份共享的 `state` 和若干 typed questions，返回三种原语：
+按照 TypeSafe 的官方介绍，Jev 接收一份共享的 `state` 和若干 typed questions，返回三种原语：
 
 | 问题类型 | 业务含义 | 返回结果 |
 | --- | --- | --- |
@@ -196,7 +193,7 @@ risk_level       当前动作风险多高？
 need_human       是否需要人工介入？
 ```
 
-这些问题共享 state，但按官方文档的说法会被彼此隔离并行评估。接口返回的是预先定义的值和分布，不是一段等待解析的自然语言。TypeSafe 还明确声称 Jev 不做文本生成，采用新的模型架构、parallel sampler，以及名为 RLCD（Reinforcement Learning for Calibrated Decisions）的训练方法。[发布文章](https://typesafe.ai/blog/introducing-system-one-models-and-jev)把它概括为“unstructured state in, typed probabilistic decisions out”。
+这些问题共享 state，但按官方文档的说法会被彼此隔离并行评估。接口返回的是预先定义的值和分布，不是一段等待解析的自然语言。TypeSafe 还明确声称 Jev 不做文本生成，采用新的模型架构、parallel sampler，以及名为 RLCD（Reinforcement Learning for Calibrated Decisions）的训练方法。发布文章把它概括为“unstructured state in, typed probabilistic decisions out”。
 
 两种系统都能让下游代码拿到结构化值，区别在于：
 
@@ -216,7 +213,7 @@ Decision Model
 
 封闭答案空间可以保证模型不会返回 `delete_everything` 这种不存在的工具，也不会把布尔值写成一段解释。它不能保证模型一定选对。
 
-TypeSafe 在宣传中使用了 “zero hallucinations” 和 “can’t hallucinate”。如果把 hallucination 理解为输出 schema 之外的字段或候选，这个说法可以成立；如果把它理解为事实和判断不会出错，就明显过头了。Jev 的[模型局限文档](https://docs.typesafe.ai/model-jaggedness/jev-1.13)同样列出了数学、精确计数、日期比较、多跳推理、无关长上下文和对抗性输入等弱项。
+TypeSafe 在宣传中使用了 “zero hallucinations” 和 “can’t hallucinate”。如果把 hallucination 理解为输出 schema 之外的字段或候选，这个说法可以成立；如果把它理解为事实和判断不会出错，就明显过头了。Jev 的模型局限文档同样列出了数学、精确计数、日期比较、多跳推理、无关长上下文和对抗性输入等弱项。
 
 对自动化系统来说，类型正确只是最低门槛：
 
@@ -225,8 +222,6 @@ TypeSafe 在宣传中使用了 “zero hallucinations” 和 “can’t hallucin
 高 confidence ≠ 这一次必然正确
 概率可用 ≠ 阈值可以不经验证直接上线
 ```
-
-这个边界很重要。否则我们只是把“LLM 可能生成非法 JSON”的问题，换成了“程序稳定执行一个错误但类型合法的动作”。后者甚至更隐蔽。
 
 ## 三、答案空间已知时，现有 LLM 也有几种改法
 
@@ -281,7 +276,6 @@ ask_human        -8.0
 
 它不再要求模型自己搜索一个开放答案，但仍然用 LM Head 衡量候选 token 序列。候选较少时，可以批量计算；候选很长或数量很大时，成本也会随候选增长。
 
-
 ![candidate-sequence-scoring](../../assets/images/jev-structured-output/candidate-sequence-scoring.svg)
 
 这条路线还会遇到 verbalizer problem。业务类别相同，换一种字符串表示，模型给出的序列概率可能不同：
@@ -293,7 +287,7 @@ tool_02
 B
 ```
 
-这些名字的 token 数、切分方式、训练频率和语言先验都不一样。[Verbalizer Manipulation 的研究](https://aclanthology.org/2024.findings-naacl.233/)表明，仅改变分类标签对应的输出词，就可能明显改变指令模型在分类任务上的表现。候选评分比自由生成更接近业务目标，但还没有完全摆脱“用字符串承载类别”的副作用。
+这些名字的 token 数、切分方式、训练频率和语言先验都不一样。Verbalizer Manipulation 的研究表明，仅改变分类标签对应的输出词，就可能明显改变指令模型在分类任务上的表现。候选评分比自由生成更接近业务目标，但还没有完全摆脱“用字符串承载类别”的副作用。
 
 ### 3. 固定 Decision Head：直接输出 N 个 class logits
 
@@ -365,7 +359,6 @@ Cross-Encoder
 
 当候选达到几千甚至几万时，可以先用 Bi-Encoder 召回，再用 Cross-Encoder 精排。这与搜索系统中的 retriever + reranker 很像。
 
-
 ![encoder-interaction](../../assets/images/jev-structured-output/encoder-interaction.svg)
 
 动态候选解决了类别扩展问题，但也引入了新的变量：候选描述写得是否清楚、多个工具边界是否重叠、召回阶段会不会提前丢掉正确工具。Decision Model 不会替我们自动设计好答案空间。
@@ -403,7 +396,7 @@ Agent State ────────┼─ risk_level
                     └─ need_human
 ```
 
-TypeSafe 的[并行问题示例](https://docs.typesafe.ai/cookbooks/parallel_questions)展示了这种接口收益：同一个长 state 上的多个问题可以合并为一次调用，避免反复发送和处理相同上下文。不过，官方给出的批处理数字来自特定版本、特定输入和串行对照，不能直接当成所有生产环境的固定倍数。
+TypeSafe 的并行问题示例展示了这种接口收益：同一个长 state 上的多个问题可以合并为一次调用，避免反复发送和处理相同上下文。不过，官方给出的批处理数字来自特定版本、特定输入和串行对照，不能直接当成所有生产环境的固定倍数。
 
 ### 2. 训练目标与业务指标更一致
 
@@ -436,7 +429,7 @@ risk_probability > 0.85
   → 阻止自动执行
 ```
 
-但概率和 confidence 不是一个概念。Jev 的 [confidence 文档](https://docs.typesafe.ai/confidence)说明，Choice 和 Score 的 confidence 是根据概率分布的集中程度得到的量；Noul 只返回 yes 的概率，没有独立 confidence 字段。一个分布很集中，只说明模型强烈偏向某个候选，不代表这个候选一定正确。
+但概率和 confidence 不是一个概念。Jev 的 confidence 文档说明，Choice 和 Score 的 confidence 是根据概率分布的集中程度得到的量；Noul 只返回 yes 的概率，没有独立 confidence 字段。一个分布很集中，只说明模型强烈偏向某个候选，不代表这个候选一定正确。
 
 所谓 calibrated，应该在一组相似样本上理解：所有被模型报为约 80% 的判断，长期正确率也接近 80%。要证明这一点，需要可靠性曲线、ECE、Brier Score 等评测，以及与真实业务分布一致的标注集。TypeSafe 将 RLCD 和 calibrated decisions 作为核心主张，但目前没有公开足以独立复现训练或校准结论的技术细节。
 
@@ -495,11 +488,11 @@ $$
 端到端网络和排队时间
 ```
 
-我在[《企业 Agent 推理优化：先识别任务形状，再选择优化方法》](category.html?category=tech&post=2026-09-18-agent-inference-optimization)中详细讨论过 Prefill、Decode 和 Workflow Latency。这里沿用同一个原则：先测任务形状，再判断架构变化究竟省掉了哪一段工作。
+我在《企业 Agent 推理优化：先识别任务形状，再选择优化方法》中详细讨论过 Prefill、Decode 和 Workflow Latency。这里沿用同一个原则：先测任务形状，再判断架构变化究竟省掉了哪一段工作。
 
-Jev 官方宣称端到端延迟为 70～500ms，在 System One 形状的任务中可比同等智能水平的 LLM 快 40～200 倍，输入价格为每百万 token 0.042 美元，输出不计费。[发布文章](https://typesafe.ai/blog/introducing-system-one-models-and-jev)也主动给这些数字加了限制：演示使用短而密的输入，对 Jev 有利；测试从西海岸访问同样位于西海岸的服务；193.6 倍和 444.6 倍属于预期现实收益的高端。
+Jev 官方宣称端到端延迟为 70～500ms，在 System One 形状的任务中可比同等智能水平的 LLM 快 40～200 倍，输入价格为每百万 token 0.042 美元，输出不计费。发布文章也主动给这些数字加了限制：演示使用短而密的输入，对 Jev 有利；测试从西海岸访问同样位于西海岸的服务；193.6 倍和 444.6 倍属于预期现实收益的高端。
 
-它的 [workflow eval](https://evals.typesafe.ai/)在写作时展示了四个自建工作流。Jev 的平均结果约为 67.8%、0.0004 美元和 0.4 秒；对照的生成模型有更高或相近的得分，但成本和时间更高。这组数据适合说明“专门任务有可能形成新的成本—时延前沿”，不适合当作通用 benchmark：参考标签来自 GPT-6 Astra 与 Claude Fable 5.1 high-thinking 输出的平均，任务由 TypeSafe 团队构造，对照 LLM 还使用了它提供的 wrapper 来生成概率。
+它的 workflow eval在写作时展示了四个自建工作流。Jev 的平均结果约为 67.8%、0.0004 美元和 0.4 秒；对照的生成模型有更高或相近的得分，但成本和时间更高。这组数据适合说明“专门任务有可能形成新的成本—时延前沿”，不适合当作通用 benchmark：参考标签来自 GPT-6 Astra 与 Claude Fable 5.1 high-thinking 输出的平均，任务由 TypeSafe 团队构造，对照 LLM 还使用了它提供的 wrapper 来生成概率。
 
 比营销倍数更可靠的做法，是把同一批生产 trace 分别送入现有 Structured Output 链路和候选决策链路，同时测：
 
@@ -682,21 +675,7 @@ prompt injection 与异常长输入
 
 单次模型延迟下降，不等于 Agent 端到端更快。决策模型如果带来更多误路由、重试或人工升级，总体成本可能反而上升。最终要观察业务任务成功率、工具调用次数、尾延迟和恢复成本。
 
-## 九、Jev 真正值得关注的地方
-
-Jev 目前最有价值的部分，不是某个尚未公开的内部结构，也不是厂商给出的百倍加速数字。它让一个长期被 JSON 包装遮住的问题变得清楚：机器学习系统究竟在优化什么任务？
-
-如果业务需要一段开放文本，自回归生成提供了难以替代的灵活性。如果业务需要从四个工具中选一个，那么把判断编码成 JSON token、逐步生成、解析，再还原成枚举，只是沿用了现成的模型接口，并不代表这是最终形态。
-
-因此，我更愿意把 Jev 看成一个强信号，而不是已经完成的证明：随着 Agent 进入真实工作流，越来越多模型调用会按照任务形状拆开。有限、原子、可评估的判断会由规则、候选评分或专用 Decision Model 承担；开放推理和表达继续交给生成模型；代码负责把概率、权限和业务规则组合起来。
-
-真正需要改变的第一步甚至不是模型。下次看到一个只返回几行 JSON 的 Agent 调用时，可以先问：
-
-> 这里需要模型生成一个答案，还是只需要它在已经定义好的答案空间里做一次选择？
-
-这个问题回答清楚之后，Structured Output、Candidate Scoring、Decision Head 和 Jev 才各自有了正确的位置。
-
-## 十、后记：一次 Laya 多语言模型的业务实验
+## 九、后记：一次 Laya 多语言模型的业务实验
 
 写完这篇文章后，我又用一个开源决策模型做了实际验证。我通过 Ray Serve 部署了 `convaiinnovations/laya-multilingual`，然后把它接到一个真实的业务多标签分类任务上。数据集包含 302 条用例，每条用例都需要分别判断 8 个标签是否成立，同一条用例可以命中多个标签。这里的准确率按全部标签判断汇总，而不是 8 选 1 的 Top-1 accuracy。
 
@@ -707,11 +686,11 @@ Jev 目前最有价值的部分，不是某个尚未公开的内部结构，也�
 | Laya Multilingual | 为适配其上下文预算改写后的短问法 | 15.5% |
 | Qwen3.6-35B-A3B | 当前业务使用的完整 prompt | 接近 99.9% |
 
-15.5% 的标签判断准确率在这个任务上显然还不可用。不过，这组数字不能当成严格受控的模型 benchmark。Qwen 使用的是经过业务验证的完整 prompt，里面包含较长的任务说明和标签判断边界；为了适配 Laya，我不得不把它改写成更短、更直接的问题。两边看到的输入契约并不完全相同。
+15.5% 的标签判断准确率在这个任务上显然还不可用。两组使用了不同的输入：Qwen 使用经过业务验证的完整 prompt，包含较长的任务说明和标签判断条件；为适配 Laya，我把它改成了更短的问题。因此，这组数据记录的是实际替换方案的效果。
 
 问题恰恰出在这次改写上。原来的长 prompt 虽然最后只要求给出 8 个标签各自是否成立，但每项判断都带有业务规则和边界条件。压缩成短问法以后，许多约束只能删减或概括，模型得到的决策边界随之变得模糊。即使继续调整短 prompt，效果也没有明显改善；输入上下文稍长一些，分类质量还会进一步下降。
 
-Laya 的[官方模型卡](https://huggingface.co/convaiinnovations/laya-multilingual)也给出了相近的边界：多语言版本默认使用 1024-token 限制，虽然可以提高到 8192，但长文准确率会出现明显波动；在 typed-decisions 的零样本评测中，它的结果接近随机水平，并且低于多数类基线，官方建议针对具体工作流微调。我的实验不是对这些公开结论的复现，但实际遇到的问题是一致的：模型能够一次性输出有限候选的概率，不代表它已经具备理解复杂业务规则所需的语义能力。
+Laya 的官方模型卡也给出了相近的边界：多语言版本默认使用 1024-token 限制，虽然可以提高到 8192，但长文准确率会出现明显波动；在 typed-decisions 的零样本评测中，它的结果接近随机水平，并且低于多数类基线，官方建议针对具体工作流微调。我的实验不是对这些公开结论的复现，但实际遇到的问题是一致的：模型能够一次性输出有限候选的概率，不代表它已经具备理解复杂业务规则所需的语义能力。
 
 这次实验让我进一步收窄了前面的判断。一个任务具有“输出短、标签有限”这两个特征，只能说明它在形式上可以写成 Decision Task，不能说明一个小型通用决策模型可以零样本解决它。还要继续看：每个标签的边界是否需要长篇规则，判断是否依赖领域知识，以及关键证据能否放进模型有效使用的上下文中。
 
@@ -732,3 +711,5 @@ Ray Serve 部署本身没有成为障碍，真正的瓶颈是业务准确率。�
 
 11. Yixin Dong 等，[XGrammar: Flexible and Efficient Structured Generation Engine for Large Language Models](https://arxiv.org/abs/2411.15100)。用于下推自动机、token 检查、持久化栈及推理重叠优化。
 12. XGrammar，[Workflow of XGrammar](https://xgrammar.mlc.ai/docs/latest/start/workflow_of_xgrammar.html)。用于 Schema 编译、tokenizer 绑定、matcher 与 bitmask 工作流程。
+
+- [《企业 Agent 推理优化：先识别任务形状，再选择优化方法》](category.html?category=tech&post=2026-09-18-agent-inference-optimization)

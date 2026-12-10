@@ -1,12 +1,4 @@
-# AI 写得太快了：从 grill-me、OpenSpec 到 Superpowers
-
-先说清楚一个容易混淆的地方：grill-me、OpenSpec 和 Superpowers 都不是新的 AI 编程模型。它们不替代 Claude、GPT 或其他底层模型，而是运行在 Claude Code、Codex、Cursor 等 Coding Agent 之上的工作方法。
-
-三者解决的问题不同：
-
-> **grill-me 负责把需求问清楚；OpenSpec 负责把需求沉淀成规格；Superpowers 负责约束整个软件开发过程。**
-
-AI coding 最危险的时刻，往往是它写得太顺了。
+# AI 写得太快了：从 AI coding 最危险的时刻，往往是它写得太顺了。
 
 你说“给博客加一个文章收藏功能”，agent 立刻开始搜索文件、设计数据结构、修改页面。几分钟后，它告诉你功能已经完成。然后你才发现：收藏是只保存在当前浏览器，还是要跨设备同步？无痕模式怎么办？收藏列表放在哪里？搜索结果能否只看收藏？文章重命名后原来的收藏是否失效？
 
@@ -29,6 +21,14 @@ AI 想得少，干得快
 `grill-me`、OpenSpec 和 Superpowers 都在尝试解决这个问题，只是它们施加约束的位置和强度不同。本文不准备选出一个“最佳工具”，重点是建立一个习惯：
 
 > 在允许 AI 执行之前，先让它帮助我们把问题想清楚。
+
+grill-me、OpenSpec 到 Superpowers
+
+grill-me、OpenSpec 和 Superpowers 是运行在 Claude Code、Codex、Cursor 等 Coding Agent 之上的工作方法。
+
+三者解决的问题不同：
+
+> **grill-me 负责把需求问清楚；OpenSpec 负责把需求沉淀成规格；Superpowers 负责约束整个软件开发过程。**
 
 ## 默认流程太容易鼓励 AI 立即行动
 
@@ -54,11 +54,11 @@ coding agent 的产品体验通常围绕“完成任务”设计。用户提出�
 
 但这张表也容易造成误解。它们并非严格的替代品。
 
-grill-me 来自 Matt Pocock 的 skills 仓库，是一种访谈机制。当前 skill 的实现非常克制：它只要求启动一次 grilling session，官方描述是“A relentless interview to sharpen a plan or design”。重点不在模板，而在“持续追问，直到计划经得起质疑”。它能被放在任何工作流之前。[grill-me](https://github.com/mattpocock/skills/blob/main/skills/productivity/grill-me/SKILL.md)
+grill-me 来自 Matt Pocock 的 skills 仓库，是一种访谈机制。当前 skill 的实现非常克制：它只要求启动一次 grilling session，官方描述是“A relentless interview to sharpen a plan or design”。重点不在模板，而在“持续追问，直到计划经得起质疑”。它能被放在任何工作流之前。grill-me
 
-OpenSpec 是规格层。它把聊天中容易消失的共识，沉淀为跟随代码版本管理的 Markdown 资产。默认的 spec-driven schema 将一次 change 拆成 proposal、specs、design 和 tasks：为什么改、系统应该表现成什么样、准备怎么实现、具体做哪些工作。它尤其强调用 `WHEN/THEN` 场景描述可观察行为，而不是把实现细节伪装成需求。[OpenSpec](https://github.com/Fission-AI/OpenSpec)
+OpenSpec 是规格层。它把聊天中容易消失的共识，沉淀为跟随代码版本管理的 Markdown 资产。默认的 spec-driven schema 将一次 change 拆成 proposal、specs、design 和 tasks：为什么改、系统应该表现成什么样、准备怎么实现、具体做哪些工作。它尤其强调用 `WHEN/THEN` 场景描述可观察行为，而不是把实现细节伪装成需求。OpenSpec
 
-Superpowers 则更像一套完整的软件开发方法。它从 brainstorming 开始，在实现前设置设计批准门槛，随后进入隔离工作区、详细计划、TDD、分任务执行、代码审查和完成前验证。它约束的不只是“写什么”，还包括“以什么顺序写、如何证明写对了”。[Superpowers](https://github.com/obra/superpowers)
+Superpowers 则更像一套完整的软件开发方法。它从 brainstorming 开始，在实现前设置设计批准门槛，随后进入隔离工作区、详细计划、TDD、分任务执行、代码审查和完成前验证。它约束的不只是“写什么”，还包括“以什么顺序写、如何证明写对了”。Superpowers
 
 因此，更准确的关系是：
 
@@ -155,9 +155,9 @@ design 再决定如何实现：存储 key 的格式是什么，状态由哪个�
 - design 回答技术选择及权衡；
 - tasks 回答执行顺序。
 
-OpenSpec 的 OPSX 工作流也并非不可回退的瀑布模型。需求明确时可以直接 `/opsx:propose`，不明确时先用 `/opsx:explore` 读取代码、比较方案；实现中发现设计错误，还可以更新 artifacts，再继续 apply。它希望维护的是持续一致的共识，而不是一次写完就不能改变的文档。[OPSX workflow](https://github.com/Fission-AI/OpenSpec/blob/main/docs/opsx.md)
+OpenSpec 的 OPSX 工作流也并非不可回退的瀑布模型。需求明确时可以直接 `/opsx:propose`，不明确时先用 `/opsx:explore` 读取代码、比较方案；实现中发现设计错误，还可以更新 artifacts，再继续 apply。它希望维护的是持续一致的共识，而不是一次写完就不能改变的文档。OPSX workflow
 
-对于 AI coding 时代之前就存在的项目，它还有一个非常重要的建议：不要为了采用 spec-driven development，先给整个旧系统补规格。正确做法是只描述本次变化，用 `ADDED`、`MODIFIED`、`REMOVED` delta 逐步积累可信 spec。一次性回填大量历史行为，不但成本高，而且很容易生成没人验证、很快过时的“文档幻觉”。[Using OpenSpec in an Existing Project](https://github.com/Fission-AI/OpenSpec/blob/main/docs/existing-projects.md)
+对于 AI coding 时代之前就存在的项目，它还有一个非常重要的建议：不要为了采用 spec-driven development，先给整个旧系统补规格。正确做法是只描述本次变化，用 `ADDED`、`MODIFIED`、`REMOVED` delta 逐步积累可信 spec。一次性回填大量历史行为，不但成本高，而且很容易生成没人验证、很快过时的“文档幻觉”。Using OpenSpec in an Existing Project
 
 ### Superpowers：不仅先想，还限制怎么执行
 
@@ -272,13 +272,9 @@ AI coding 时代之前形成的项目，最大的风险是大量真实约束只�
 
 需要警惕的是把某个工具变成条件反射，而非单纯担心“流程太少”。工具的价值来自它降低了错误与返工成本；当流程成本高于风险成本时，就应该减轻甚至跳过。
 
-## 结语：晚一点写代码，可能更早交付
+## 我的使用建议
 
-grill-me、OpenSpec 和 Superpowers 都在尝试推迟未经确认的行动，生成更多 Markdown 只是可能出现的副产品。
-
-grill-me 用追问让隐藏假设浮出水面；OpenSpec 把人机共识变成可追踪的行为契约；Superpowers 再把这种约束延伸到计划、测试、执行、审查和验证。它们解决的是不同层次的问题，也承担不同强度的流程成本。
-
-不存在最佳工具。真正值得保留的是一个可以脱离任何工具存在的习惯：下一次把需求交给 coding agent 时，不要先说“开始实现”，而是先要求它完成三件事：
+下一次把需求交给 coding agent 时，我更建议先完成三件事：
 
 1. 用自己的话复述目标和非目标；
 2. 列出会改变方案的未知项与隐含假设；

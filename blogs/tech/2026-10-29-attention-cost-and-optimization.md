@@ -108,7 +108,7 @@ $$
 
 F 是执行的运算量，D 是搬运的字节数；有效算力和有效带宽还取决于任务形状。真实时间还包含调度、同步和其他开销。降低 F 而没有降低占主导的 D，时延可能变化不大；降低 D 却让并行度变差，也可能拿不到预期收益。
 
-Prefill 中，一块读入的 Key 可以服务多个 Query，有更多复用机会；单 token Decode 的 Query 很少，读入大段历史后能够完成的运算相对有限。因此同一套注意力数学形式，在两个阶段可能呈现不同瓶颈。增加 batch 又会改变权重摊销与并行度，同时扩大 KV 总量，不能简单归纳成“Prefill 永远算力受限，Decode 永远带宽受限”。
+Prefill 中，一块读入的 Key 可以服务多个 Query，有更多复用机会；单 token Decode 的 Query 很少，读入大段历史后能够完成的运算相对有限。因此同一套注意力数学形式，在两个阶段可能呈现不同瓶颈。增加 batch 会改变权重摊销与并行度，同时扩大 KV 总量。
 
 后面的方法可以对应到这个成本账本：Flash 类方法改善搬运与执行效率；KV 压缩缩小状态；线性注意力改变查询历史的方式；稀疏注意力减少被查询的连接。判断收益时还要把它们新增的工作放回账本。
 
@@ -156,8 +156,6 @@ m = -∞; l = 0; u = 0
 这里按至少包含一个有效位置的块更新；因果掩码完全遮蔽的块跳过。u 是输出维度的向量，每个 Query 只需保留这一向量及两个标量。
 
 这样既能数值稳定地计算全局 Softmax，又不需要把完整 S/P 存入 HBM。节省的是中间矩阵的空间和读写，以及融合带来的执行开销。全部允许的 Query-Key 配对仍要参与计算，因此 Full Attention 的平方级算术量仍然存在。
-
-
 
 ![FlashAttention：完整中间矩阵去了哪里](../../assets/images/attention-cost-and-optimization/flash-memory.svg)
 
@@ -232,8 +230,6 @@ $$
 $$
 
 先对 latent 求加权和，再对每个头的结果上投影；上投影与后续线性输出投影还可以结合。历史有 N 个位置时，上投影从逐位置执行变成对汇总结果执行。每个 Query 仍有变换与 latent 注意力成本；r 也可能大于普通单头维度，因此缓存节省与 FLOPs 节省需要分别核算。Prefill 有大量 Query，采用展开后的矩阵计算路径也可能更合适。
-
-
 
 ![MLA：先汇总 latent，再上投影](../../assets/images/attention-cost-and-optimization/mla-association.svg)
 
@@ -697,8 +693,6 @@ p_{\mathrm{sink}}=\frac{e^{b_{\mathrm{sink}}}}{\sum_{b=1}^{6}e^{\ell_b}+e^{b_{\m
 
 CSA 每个 Query 主要做约 $N/m$ 次小维索引匹配，再读取 k 个压缩条目和 W 个局部条目。索引成本约 $O((N/m)H_Id_I)$，主注意力约 $O((k+W)Hd_c)$；状态含 $N/m$ 个主条目、同数量的小维索引 Key、局部窗口与有界压缩缓冲。压缩生成另有逐 token 投影和池化成本。固定 m 时，Prefill 的索引仍有 $O(N^2/m)$ 项。
 
-
-
 ![CSA：覆盖范围与可见时刻](../../assets/images/attention-cost-and-optimization/csa-boundaries.svg)
 
 **HCA 的变化。** HCA 取更大的压缩率，实际为 $m'=128$，使用不重叠窗口和一套内容/logits 投影。仍按通道在 token 维度归一化，但不构造稀疏索引器，主注意力读取全部已完成压缩条目，与局部窗口统一计算。
@@ -738,8 +732,6 @@ J=(1,6,3.25,2.25).
 ```
 
 粗筛选两个块，得到 $B_2,B_3$，细筛只计算位置 5…12 的八个分数，再选四个 token，得到 $(6,8,10,7)$。DSA 的结果为 $(6,8,10,15)$。位置 15 虽然有分数 6，却位于均值较低的 $B_4$，被粗筛漏掉；细筛无法再把它找回来。一般多维、多头情况下，ReLU 与均值不交换，块分数也不能直接等同于 token 分数的均值。
-
-
 
 ![DSA 与 HISA：粗筛遗漏无法由精排恢复](../../assets/images/attention-cost-and-optimization/hisa-retrieval.svg)
 
@@ -821,7 +813,7 @@ HISA 改变的是检索路径。它可能减少昂贵主注意力之前的筛选
 
 #41486 针对 SM90 上小 batch 的 GDN recurrent verify。每层验证 Kernel 需要沿草稿 token 顺序推进递归状态，但 Value 列之间仍可并行。原有启动配置每个 program 处理 32 个 Value 列；在小 batch 下，program 数量可能不足以充分利用 GPU。
 
-该 PR 在适用路径中把 Value tile 从 32 列缩到 4 列，每个 program 仍使用一个 warp。按相同的 Value 宽度、头数和 batch 计算，Value 维度上的 program 数变为原来的 8 倍。它切分的是 Value 列，不是把四路请求拆成更多请求，也没有取消 token 之间的递归依赖。
+该 PR 在适用路径中把 Value tile 从 32 列缩到 4 列，每个 program 仍使用一个 warp。按相同的 Value 宽度、头数和 batch 计算，Value 维度上的 program 数变为原来的 8 倍。Value 列可以并行处理，草稿 token 之间仍按递归顺序推进。
 
 优化分支限定于 SM90、非 KDA 的 GDN、K=V=128、batch 为 1 到 64，并且验证调用提供中间状态缓冲区的情况。其他路径保留原启动配置。因此，“四路请求并发”只描述客户端负载，实际每次 Kernel 的 batch 还由调度决定。
 

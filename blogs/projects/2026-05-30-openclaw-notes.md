@@ -1,20 +1,10 @@
 # OpenClaw 项目解读
 
-OpenClaw 是一个很容易被误解的项目。表面上看，它是“把 AI 助手接到 WhatsApp、Telegram、Discord、Slack、QQ、飞书等消息平台上”；但从源码和文档看，它真正想做的是一个本地优先的个人 Agent 操作系统：Gateway 常驻本机，负责路由、鉴权、审批、插件加载和状态管理；Agent 负责推理与行动；Channel、Provider、Tool、Memory 等能力则通过插件持续扩展。
-
-这篇文章基于当前源码、官方 README/VISION/SECURITY/docs，以及公开资料整理。重点不复述每个文件，而是回答几个架构问题：
-
-1. 为什么 OpenClaw 把 Gateway 放在系统中心？
-2. 多 Channel、多 Client、多 Agent 是如何被统一到一套 Session 机制里的？
-3. 插件系统为什么很重，但又为什么必要？
-4. Agent Runtime 如何处理工具执行、模型故障、上下文预算和长期记忆？
-5. 这个项目的安全边界到底在哪里？
+OpenClaw 将 WhatsApp、Telegram、Discord、Slack、QQ、飞书等消息入口接到一个本地优先的个人 Agent 系统中：Gateway 常驻本机，负责路由、鉴权、审批、插件加载和状态管理；Agent 负责推理与行动；Channel、Provider、Tool、Memory 等能力则通过插件持续扩展。
 
 先给结论：OpenClaw 是一套 **Local-first Gateway + Plugin SDK + Multi-agent Routing + Budgeted Agent Runtime**，定位比“聊天机器人”更接近本地控制平面。它把个人 AI 助手拆成一个长期运行的本地服务，再把消息通道、模型、工具、记忆和客户端接进来。
 
----
-
-## 一、定位：本地优先的个人 Agent，而不是云端 Bot
+## 一、定位：本地优先的个人 Agent
 
 OpenClaw 官方 README 对它的定义很明确：这是运行在用户自己设备上的 personal AI assistant；Gateway 只是控制平面，真正的产品是 assistant 本身。[1]
 
@@ -40,8 +30,6 @@ OpenClaw 官方 README 对它的定义很明确：这是运行在用户自己设
 ```
 
 如果把 Claude Code、Codex CLI、OpenCode 这类工具理解为“围绕代码工作区的 Agent”，那么 OpenClaw 更像“围绕个人消息入口和本地设备的 Agent”。它关心的不只是一次对话，而是长期在线、跨平台触达、持久记忆、设备能力和安全审批。
-
----
 
 ## 二、Gateway：OpenClaw 的微内核
 
@@ -75,7 +63,7 @@ WebSocket 协议要求第一帧必须是 `connect`。握手成功后，客户端
 
 从源码看，这套 RPC 还有两个容易忽视的工程细节。
 
-第一，副作用请求强制带 `idempotencyKey`。在 `packages/gateway-protocol/src/schema/agent.ts` 中，`AgentParamsSchema`、`SendParamsSchema`、`MessageActionParamsSchema`、`PollParamsSchema` 都要求 `idempotencyKey: NonEmptyString`。这不是表面字段，而是分布式系统里处理“请求已发出但客户端没收到响应”的基础设施：如果 TUI、ACP bridge、MCP bridge 或消息平台重试同一请求，Gateway 可以用幂等键识别重复提交，避免重复发消息、重复触发 agent run 或重复执行 channel action。
+第一，副作用请求强制带 `idempotencyKey`。在 `packages/gateway-protocol/src/schema/agent.ts` 中，`AgentParamsSchema`、`SendParamsSchema`、`MessageActionParamsSchema`、`PollParamsSchema` 都要求 `idempotencyKey: NonEmptyString`。它用于处理“请求已发出但客户端没收到响应”的情况：如果 TUI、ACP bridge、MCP bridge 或消息平台重试同一请求，Gateway 可以用幂等键识别重复提交，避免重复发消息、重复触发 agent run 或重复执行 channel action。
 
 第二，Gateway 的协议 schema 和客户端类型是分离构建的。`packages/gateway-protocol` 定义 wire shape，`packages/gateway-client` 负责连接、challenge 处理、事件订阅和超时控制。这意味着协议不是 UI 组件内部的临时代码，而是一个可以被 CLI、SDK、WebChat、移动节点和外部自动化共享的稳定边界。
 
@@ -131,8 +119,6 @@ Gateway runbook 里提到默认 reload 模式是 `hybrid`：能热应用的配�
 
 这避免了两个极端：一端是“所有配置都要重启 Gateway”，另一端是“不管什么配置都热改导致状态不一致”。OpenClaw 把 reloadability 变成插件和核心共同声明的能力。
 
----
-
 ## 三、Session Key：把“谁在说话”和“从哪里来”统一起来
 
 OpenClaw 的 Channel 和 Client 是两类正交概念：
@@ -182,8 +168,6 @@ agent:main:qqbot:default:direct:207A5B83...
 
 这也是为什么 Channel Plugin 需要 `messaging.resolveSessionConversation(...)` 之类的 hook。不同 IM 平台的“线程”并不是同一种东西：Telegram forum topic、Slack thread_ts、Discord channel/thread、飞书群聊和 QQ 私聊都需要先归一化，Gateway 才能做统一路由。
 
----
-
 ## 四、插件系统：为什么 Channel Plugin 不是简单 send/recv
 
 OpenClaw 的 VISION 文档说，核心应该保持 lean，能力通常应作为 plugins 扩展；如果有能力不能用插件实现，优先扩展 Plugin API，而不是把一次性逻辑塞进 core。[5]
@@ -228,8 +212,6 @@ Channel Plugin 尤其能体现这种复杂度。官方 Channel Plugin 文档明�
 | `reload` / `doctor` / `status` | 精细热重载、自诊断和运行状态 |
 
 这里的架构边界很清楚：core 不应该知道“Slack 怎么 pin message”或“Telegram 怎么 edit preview”，它只知道插件声明了哪些 message/action/approval 能力。相反，插件也不应该自己重新实现一套 agent loop，它只把平台语义映射到 OpenClaw 的统一 contract。
-
----
 
 ## 五、Agent Runtime：编排、容错和预算
 
@@ -301,7 +283,7 @@ Auth profile 不只是 API key 数组，而是带状态的凭证对象。它记�
 
 这个结构化错误是 Runtime 和 fallback layer 的契约。它的价值是：上层不需要猜“这段错误文本是不是限流”，而是根据闭合 reason 决定是换 profile、冷却账号、刷新 OAuth、切模型，还是直接向用户暴露错误。
 
-### 3. 上下文压缩不是一个按钮，而是多级预算系统
+### 3. 上下文压缩与多级预算
 
 OpenClaw 对预算的处理比很多 Agent 框架细。它不仅关心 context window，还关心启动文件、工具结果、循环次数、压缩尝试次数、凭证 cooldown、lane 并发、subagent 深度等资源。
 
@@ -379,8 +361,6 @@ Treat Project Context as partial and read the relevant files directly if details
 
 这个设计很关键。截断不可怕，可怕的是模型不知道自己看到的是截断版。OpenClaw 把“上下文不完整”变成模型可见事实，促使 Agent 在需要精确信息时主动读取原文件，而不是基于半截 `AGENTS.md` 或 `MEMORY.md` 做判断。
 
----
-
 ## 六、记忆系统：从静态文件到 Dreaming
 
 OpenClaw 的记忆设计可以分成三层。
@@ -415,7 +395,7 @@ workspace/memory/YYYY-MM-DD-something.md
 
 不过这里仍然要强调边界：OpenClaw 的记忆按 Agent 隔离，而不是按每个消息发送者隔离。同一 Agent 下多个用户共享 memory/workspace。这和 SECURITY 文档中的 one-user trust model 是一致的。[4] 如果是多用户或不同信任域，应该拆 agent，甚至拆 gateway/host。
 
-### Dreaming 的评分不是玄学
+### Dreaming 的评分规则
 
 `extensions/memory-core/src/short-term-promotion.ts` 里，Deep 阶段的默认晋升门槛非常具体：
 
@@ -442,8 +422,6 @@ score =
 
 这个设计比“用户说记住就永久写入”更保守。它要求同一条信息被不同上下文重复召回，并且近期仍有价值，才有资格进入每轮可见的 `MEMORY.md`。这也解释了为什么 Dreaming 默认关闭：长期记忆是高杠杆状态，错误晋升会污染之后的所有 turn。
 
----
-
 ## 七、安全模型：强默认值，但不是多租户沙箱
 
 OpenClaw 的安全设计容易被两边误读。
@@ -469,8 +447,6 @@ README 中也明确提醒：OpenClaw 连接真实消息面，入站 DM 应视为
 
 这和 VISION 中那句设计原则一致：强默认值，但不杀死能力。[5]
 
----
-
 ## 八、和 Hermes、Claude Code、OpenCode 的差异
 
 为了更清楚地看 OpenClaw，可以把它和几类相邻项目对比。
@@ -492,8 +468,6 @@ OpenClaw 最有价值的不是某个单点功能，而是这些能力被放在�
 
 这就是它的架构野心：不是替代所有工具，而是成为个人 Agent 的本地编排层。
 
----
-
 ## 九、我对这个项目的判断
 
 OpenClaw 的优势很明确：
@@ -512,10 +486,6 @@ OpenClaw 的优势很明确：
 4. **运行时状态多**：`~/.openclaw` 下配置、workspace、agentDir、sessions、auth profiles、memory 都要理解清楚。
 
 所以我会把 OpenClaw 看成一个“个人 AI 助手基础设施”，而不是普通应用。它适合愿意掌控本地环境、理解权限风险、想把多个消息入口和自动化工具接到同一个 Agent 上的人。它不适合直接拿来当多人共享的无边界公网 Bot。
-
-如果只记住一句话：**OpenClaw 的核心不是让 LLM 说话，而是给 LLM 一个本地、可路由、可审计、可扩展的行动平面。**
-
----
 
 ## 参考资料
 

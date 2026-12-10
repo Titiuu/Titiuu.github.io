@@ -1,17 +1,8 @@
 # OpenCode 项目解读
 
-OpenCode 是一个开源 AI 编程助手。它表面上是一个终端里的 coding agent，但从源码结构看，它更像一个围绕“项目上下文 + 会话状态 + 工具执行 + 权限控制”构建的智能编码平台。
-
-这篇文章按当前源码口径梳理 OpenCode 的核心架构，不逐个罗列文件，而是回答几个更关键的问题：
-
-1. 为什么它不是一个简单的 CLI？
-2. 它如何让 TUI、Web、Desktop、SDK 复用同一个后端？
-3. Agent、Tool、Permission、Session 这些模块如何串成一次完整的 AI 编码流程？
-4. 它为了安全性、可恢复性和长上下文做了哪些工程设计？
+OpenCode 是一个开源 AI 编程助手，TUI、Web、Desktop 和 SDK 共用后端服务。源码中，项目上下文、会话状态、工具执行和权限控制共同组成了它的运行时。
 
 先给结论：OpenCode 的核心设计是 **C/S 分离 + Instance 隔离 + 事件驱动 + 工具权限化**。CLI/TUI 只是客户端形态之一，真正的能力集中在后端服务和项目实例运行时里。
-
----
 
 ## 一、整体定位：多端复用的 coding agent
 
@@ -48,8 +39,6 @@ client input
 
 这种设计的收益是复用性。只要后端把项目上下文、会话、工具、权限、事件都抽象成服务，TUI、Web、Desktop 和 SDK 就可以共享同一套能力。
 
----
-
 ## 二、Monorepo：把核心能力、UI、桌面端和 SDK 拆开
 
 OpenCode 当前仓库使用 Bun workspace 和 Turborepo 组织。Bun workspace 负责把多个 package 放在同一个仓库中开发，Turborepo 负责 monorepo 下的任务调度、缓存和增量构建。
@@ -80,8 +69,6 @@ OpenCode 当前仓库使用 Bun workspace 和 Turborepo 组织。Bun workspace �
 最后的 `finally { process.exit() }` 也很值得注意。代码注释明确提到，一些子进程，特别是 Docker 容器形式的 MCP server，可能不能正确响应 `SIGTERM`。显式退出是为了避免主命令结束后进程仍被子进程挂住。
 
 这类细节说明 OpenCode 的 CLI 并不只是“调 model 的薄壳”，它还要管理插件、MCP、数据库迁移、日志、进程生命周期等一整套运行时问题。
-
----
 
 ## 三、C/S 架构：TUI 也是客户端
 
@@ -122,8 +109,6 @@ Server 还支持几个关键能力：
 | WebSocket / event stream | 把消息、工具状态、权限请求实时推给客户端 |
 
 这里的核心是后端已经成为稳定平台，HTTP 框架只是实现选择，客户端则是不同的显示和交互层。
-
----
 
 ## 四、Instance：同一进程中隔离多个项目
 
@@ -185,8 +170,6 @@ request directory
 
 项目边界判断也有一个容易忽略的细节：非 Git 项目的 worktree 可能是 `/`。如果直接判断“某路径是否在 `/` 下”，所有绝对路径都会被认为在项目内，`external_directory` 权限就失效了。所以当前实现会在 worktree 为 `/` 时跳过 worktree 包含判断。
 
----
-
 ## 五、Project 与 Storage：从文件 JSON 走向数据库主线
 
 旧版材料常把 Storage 描述为“key 数组映射到 JSON 文件路径”。这个描述仍能解释一部分兼容层和迁移代码，但已经不能代表当前主线。
@@ -223,8 +206,6 @@ CLI 启动时也会检查 `opencode.db`，并运行一次性 JSON 到 SQLite 的
 - 支持更清晰的数据迁移。
 
 Storage service 中仍能看到 OpenCode 对并发安全的重视：它使用 `TxReentrantLock` 为目标文件做读写锁。也就是说，即便是兼容层，也没有放弃并发控制。
-
----
 
 ## 六、Agent：把“角色”变成可配置运行策略
 
@@ -272,11 +253,9 @@ OpenCode 的 Agent 不只是一个 system prompt 名字。Agent 定义的是一�
 
 Agent 配置可以来自 JSON，也可以来自 Markdown 文件。官方文档支持在全局目录或项目 `.opencode/agents/` 下定义 agent。这让团队可以把特定工作流固化进仓库，例如“安全审计 agent”“文档 agent”“迁移评审 agent”。
 
----
-
 ## 七、Permission：用可匹配规则定义安全边界
 
-AI 编程助手最危险的地方不是它会写错代码，而是它可以调用工具。只要它能执行 bash、改文件、访问外部目录，安全边界就必须清晰。
+AI 编程助手可以执行 bash、改文件、访问外部目录，权限规则必须覆盖这些实际操作。
 
 OpenCode 的 Permission 系统把每类行为映射成三种动作：
 
@@ -330,8 +309,6 @@ Permission 不只控制工具是否可用，还控制工具输入。例如 bash 
 
 这里的核心取舍是：默认 `ask` 而不是默认 `deny`。默认 `deny` 更安全，但会让 agent 变成“什么都做不了”；默认 `ask` 则把最终控制权留给用户。
 
----
-
 ## 八、Tool：统一工具接口，把副作用包进上下文
 
 OpenCode 的工具系统要同时支持三类工具：
@@ -376,8 +353,6 @@ Bash 工具尤其复杂。它不是简单 `spawn(command)`：
 - 要截断实时输出和最终输出。
 
 命令权限粒度也很有工程味。比如批准 `npm run dev` 不应该自动批准 `npm run build`，但批准 `git checkout main` 后，可能可以记住 `git checkout *`。这类规则通过 Bash arity 表达，目标是在安全性和体验之间找平衡。
-
----
 
 ## 九、Session：一次对话是可恢复的状态机
 
@@ -437,8 +412,6 @@ AI SDK stream event
 
 Session loop 还要避免并发写同一个 session。通常同一 session 只允许一个 loop 运行，后来的请求排队等待。这是为了防止两个 LLM 流同时写同一组 message/part，造成顺序错乱。
 
----
-
 ## 十、LLM Provider：模型只是后端之一
 
 OpenCode 支持多个 LLM provider。上层 Session/Agent 不应该关心底层是 Anthropic、OpenAI、Google、Bedrock、xAI，还是 OpenCode 自己的 Zen provider。它只需要拿到一个统一的语言模型接口。
@@ -488,8 +461,6 @@ agent prompt
 
 这解释了为什么 OpenCode 需要 Plugin hook 介入 `experimental.chat.system.transform`、`chat.params`、`chat.headers` 等位置。企业或团队可能需要在系统提示词、请求头、审计信息、模型参数上做统一注入。
 
----
-
 ## 十一、Event Bus：后端状态变化如何实时到前端
 
 OpenCode 是强实时应用。用户不是等 agent 全部做完才看结果，而是要看到：
@@ -529,8 +500,6 @@ module changes state
 
 这也是 C/S 架构成立的基础。如果没有事件流，TUI/Web/Desktop 只能不断拉取状态，工具运行和权限确认的体验会非常差。
 
----
-
 ## 十二、Snapshot 与 Undo：用 Git 对象做轻量快照
 
 AI agent 会改文件，就必须能撤销。OpenCode 的 undo 不是简单保存一份完整目录副本，而是利用 Git 的对象存储做轻量快照。
@@ -565,8 +534,6 @@ step-finish: diff tree hash with current worktree
 撤销时，根据 patch 里的文件列表把文件恢复到对应 tree。如果文件是这一步新增的，快照中不存在，就删除它。
 
 这个设计很适合 coding agent：它不试图理解每个工具到底做了什么，而是在步骤边界观察文件系统结果。
-
----
 
 ## 十三、FileTime、Watcher 与 LSP：让修改更安全、更可验证
 
@@ -622,8 +589,6 @@ LSP -> diagnostics feedback
 Session -> model can continue fixing
 ```
 
----
-
 ## 十四、Compaction：长会话不能只靠模型上下文硬撑
 
 Coding agent 的上下文很容易爆炸。一次任务可能包括：
@@ -656,8 +621,6 @@ Compaction 则是长会话的关键。当 token 接近模型可用上下文上�
 ```
 
 OpenCode 还通过 Plugin hook 允许扩展 compaction 上下文。企业环境里，这可以用来加入组织规则、审计要求或额外知识。
-
----
 
 ## 十五、MCP 与 Plugin：扩展边界在哪里
 
@@ -703,8 +666,6 @@ output0
 
 这让 OpenCode 可以在不改核心代码的情况下扩展到团队工作流。
 
----
-
 ## 十六、Configuration：配置是分层合并，不是简单覆盖
 
 OpenCode 支持 JSON 和 JSONC 配置。JSONC 很适合这类工具，因为配置经常需要注释说明。
@@ -742,8 +703,6 @@ Remote config
 - compaction。
 
 这也是为什么配置合并策略很重要。错误的 merge 可能导致权限被误覆盖，或者项目插件丢失。
-
----
 
 ## 十七、一次完整请求的数据流
 
@@ -788,8 +747,6 @@ think -> act -> observe -> think -> act -> observe -> final
 - notify：event bus。
 - recover：session 状态和 undo。
 
----
-
 ## 十八、我认为最值得学习的设计点
 
 ### 1. C/S 分离让产品形态变得开放
@@ -815,59 +772,6 @@ AI 会改错。一个严肃的 coding agent 必须能回答：“我能不能回
 ### 6. 当前架构正在明显服务化
 
 从当前源码看，Effect、Layer、Service、SQLite、OpenAPI 这些元素越来越多。这说明 OpenCode 已经不是早期脚本式工具，而是在往更长生命周期、更强扩展性、更复杂客户端场景演进。
-
----
-
-## 十九、容易误解的点
-
-### 误解一：OpenCode 只是 Claude Code 的开源替代
-
-这说法太粗。OpenCode 的重点不只是“能让模型改代码”，而是围绕多 provider、多客户端、插件、MCP、权限、Session、事件流做平台化。
-
-### 误解二：Plan 模式只是禁止编辑
-
-Plan 更准确地说是一个受限 primary agent。它通过 prompt、permission、工具可见性共同塑造行为，而不是 UI 上把按钮禁掉。
-
-### 误解三：工具调用只要 schema 校验就安全
-
-Schema 只能保证参数形状正确，不能保证行为安全。真正的安全边界来自 permission、external_directory、FileTime、abort、timeout、进程树清理等组合。
-
-### 误解四：Storage 还是纯 JSON 文件
-
-当前源码已经有明显 SQLite/Drizzle 主线。JSON Storage 仍存在，但更像迁移与兼容层的一部分。写架构解读时应按当前数据库主线描述。
-
-### 误解五：上下文压缩只是省 token
-
-省 token 只是结果。更重要的是保持 agent 的工作记忆质量。糟糕的压缩会丢失约束、目标和已完成工作，导致后续推理偏航。
-
----
-
-## 二十、总结
-
-OpenCode 的架构可以用一句话概括：
-
-> 它把 AI 编码过程拆成可复用的后端服务：项目实例负责隔离，Session 负责状态机，Agent 负责行为策略，Tool 负责行动能力，Permission 负责安全边界，Event Bus 负责实时同步。
-
-从工程角度看，它最有价值的地方是这些模块之间的边界，单个 prompt 或工具反而是次要的：
-
-```text
-Client UI
-  -> Server API
-  -> Instance context
-  -> Session state machine
-  -> Agent policy
-  -> Provider abstraction
-  -> Tool execution
-  -> Permission control
-  -> Snapshot/File/LSP feedback
-  -> Event stream
-```
-
-这也是现代 coding agent 和普通聊天机器人的区别。普通聊天机器人主要处理文本；coding agent 必须管理项目状态、文件系统副作用、工具权限、长上下文、实时 UI 和可恢复性。
-
-如果只看 OpenCode 的界面，它像一个终端助手；如果看源码，它更像一个面向多端的 agent runtime。
-
----
 
 ## 参考资料
 

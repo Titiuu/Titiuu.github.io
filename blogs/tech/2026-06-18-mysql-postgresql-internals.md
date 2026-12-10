@@ -6,11 +6,11 @@
 
 这会引出一个问题：如果只是存业务数据，MySQL 也很成熟；如果只是做向量检索，也有专门的向量数据库；如果只是缓存状态，Redis 更快。为什么 agent 项目会频繁选择 PostgreSQL？
 
-答案不是一句“PostgreSQL 支持向量插件”就能解释的。更准确地说，agent runtime 需要的是一个统一状态底座：它要能保存结构化业务数据，也要能保存 JSON 元数据；要能事务化地更新 run、thread、checkpoint，也要能做审计、回放、恢复；要能跑普通 SQL，也希望通过扩展支持向量检索、全文检索、复杂索引和自定义类型。
+agent runtime 需要的是一个统一状态底座：它要能保存结构化业务数据，也要能保存 JSON 元数据；要能事务化地更新 run、thread、checkpoint，也要能做审计、回放、恢复；要能跑普通 SQL，也希望通过扩展支持向量检索、全文检索、复杂索引和自定义类型。
 
 PostgreSQL 正好长在这个交叉点上。
 
-但这并不意味着 PostgreSQL 在所有场景都比 MySQL 更好。MySQL/InnoDB 和 PostgreSQL 的差异，本质上来自底层设计取舍：InnoDB 更像一个围绕聚簇索引、undo 版本链、redo 日志和 Server 层 binlog 协作构建的 OLTP 存储引擎；PostgreSQL 更像一个围绕 heap table、多版本 tuple、WAL、丰富索引和扩展机制构建的通用关系数据库内核。
+MySQL/InnoDB 和 PostgreSQL 的差异，本质上来自底层设计取舍：InnoDB 更像一个围绕聚簇索引、undo 版本链、redo 日志和 Server 层 binlog 协作构建的 OLTP 存储引擎；PostgreSQL 更像一个围绕 heap table、多版本 tuple、WAL、丰富索引和扩展机制构建的通用关系数据库内核。
 
 下面不只做结论对比，而是按几个实际动作来看：
 
@@ -26,7 +26,7 @@ PostgreSQL 正好长在这个交叉点上。
 
 **InnoDB 的表数据挂在主键 B+Tree 的叶子节点上；PostgreSQL 的表数据放在固定大小的 Page 里，一张表有多个 Pages，B+Tree上的索引只是指向 Page 中某个 tuple （某个版本的行数据） 的入口（CTID）。**
 
-这句话非常重要。后面的索引、MVCC、更新、vacuum 都从这里分叉。
+表的组织方式影响索引访问、MVCC、更新与 vacuum。
 
 ### 1.1 InnoDB：主键索引就是表本身
 
@@ -71,8 +71,6 @@ secondary index B+Tree
 - 二级索引会携带主键，所以主键越长，所有二级索引越膨胀。
 - 主键最好短、稳定、递增，随机 UUID 主键容易造成页分裂和写放大。
 - 覆盖索引很有价值，因为它可以避免二级索引查完后再回聚簇索引。
-
-所以 MySQL 面试里反复讲“主键设计”和“回表”，不是因为这些概念高级，而是 InnoDB 表结构就是这么长的。
 
 ### 1.2 PostgreSQL：表是 heap，索引是指针
 
@@ -381,7 +379,7 @@ pending -> queued -> running -> tool_calling -> streaming -> completed
 
 每次状态更新都可能生成新 tuple version。这个表如果更新频繁，就要关注 autovacuum 是否跟得上。
 
-这不是 PostgreSQL 的缺陷，而是它的 MVCC 模型暴露出来的工程成本。
+这就是该 MVCC 模型需要承担的维护成本。
 
 ### 4.3 HOT：为什么有些更新可以不改索引
 
@@ -638,7 +636,7 @@ PostgreSQL 的 WAL 同时是崩溃恢复、物理复制、归档恢复、PITR �
 
 回到开头的问题：为什么 agent 项目越来越常拿 PostgreSQL 做数据库？
 
-不是因为 agent 只需要传统关系型数据库。恰好相反，是因为 agent 的状态形态太混合了。
+Agent 的状态同时包含关系数据、半结构化数据和检索数据。
 
 一个真实 agent runtime 可能同时需要这些数据：
 
@@ -669,10 +667,6 @@ MySQL 当然也能做 agent 状态库，尤其是结构化 OLTP 数据非常稳�
 
 ## 九、那 MySQL 还适合什么
 
-写到这里，容易产生一个误解：PostgreSQL 更适合 agent，所以 MySQL 就落后了。
-
-这个结论太粗糙。
-
 MySQL/InnoDB 在大量传统互联网 OLTP 场景里仍然非常合适：
 
 - 访问路径明确。
@@ -699,41 +693,6 @@ PostgreSQL 更适合这些场景：
 - 数据是不是结构化 + 半结构化 + 检索 + 审计混合？PostgreSQL 更自然。
 - 是否已有强团队经验和成熟运维体系？已有体系往往比理论优劣更重要。
 - 是否需要向量能力？如果只是轻中量 memory，PostgreSQL + pgvector 足够简单；如果是大规模向量检索，专门向量系统仍可能更合适。
-
-## 十、总结：把差异压成一张图
-
-最后用一张心智图收束：
-
-```text
-MySQL/InnoDB
-
-table = clustered primary key B+Tree
-secondary index -> primary key -> clustered row
-MVCC old versions -> undo log chain
-cleanup -> purge
-durability -> redo log
-replication/logical recovery -> binlog
-
-
-PostgreSQL
-
-table = heap pages
-index -> TID/ctid -> heap tuple
-MVCC old versions -> old tuples in heap
-cleanup -> vacuum/autovacuum
-durability/recovery/physical replication -> WAL
-extensibility -> access methods + types + extensions
-```
-
-如果只记结论：
-
-- InnoDB 的主键是表的骨架，所以主键设计和回表成本特别重要。
-- PostgreSQL 的 heap 是表的主体，索引是通往 heap tuple 的路径，所以 `ctid`、tuple header、visibility、vacuum 特别重要。
-- InnoDB 通过 undo log 保存旧版本，PostgreSQL 通过 heap 中的多版本 tuple 保存旧版本。
-- PostgreSQL 的索引体系不是单一 B+tree 思维，而是为不同数据类型和查询语义提供不同 access method。
-- agent 项目偏爱 PostgreSQL，主要因为它能把关系数据、JSON、索引扩展、向量检索、事务和恢复体系放在一个数据库里，并不要求每个单项都最强。
-
-这正是底层设计影响上层架构的地方。
 
 ## 参考资料
 

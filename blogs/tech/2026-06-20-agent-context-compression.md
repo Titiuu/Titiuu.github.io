@@ -1,10 +1,6 @@
 # Agent 上下文压缩技术实现：为什么不是“把历史总结一下”这么简单
 
-很多人第一次理解 agent 的上下文压缩时，会把它想成一个很朴素的动作：
-
-> 对话太长了，就让模型把前面的聊天记录总结一下，然后继续聊。
-
-这个说法没有错，但只说到了最外层。真正跑过 coding agent、个人 agent 或多入口 agent 后，会发现上下文压缩涉及 agent runtime 里一整套状态管理，远不止一个 prompt 技巧。
+Agent 上下文压缩需要同时管理消息结构、当前任务、工具结果与历史归档。摘要只是其中一个环节。
 
 因为 agent 的上下文里不只有自然语言聊天记录，还有系统提示词、用户约束、工具调用、工具结果、文件内容、图片、计划、技能、子任务报告、记忆、会话元数据和缓存边界。任何一个环节处理不好，都会出现很典型的问题：
 
@@ -15,13 +11,11 @@
 - 每次压缩都改变 prompt 前缀，缓存命中率大幅下降。
 - 大型工具输出反复进入上下文，摘要再努力也救不了 token。
 
-所以这篇文章不把上下文压缩理解成“总结聊天记录”，而是从几个本地 agent 项目的实现出发，拆一个更工程化的问题：
+本文从几个 agent 项目的实现出发，讨论：
 
 > **agent 如何在不丢掉当前任务的前提下，把历史从“完整可见”降级成“足够可用”？**
 
 本文依据 Claude Code、Codex、deepagents、nanobot、Hermes 和 OpenClaw 的源码。分析它们如何处理同一组工程矛盾，最后抽象出上下文压缩技术的共同特征。
-
----
 
 ## 一、先看最容易做错的版本
 
@@ -68,8 +62,6 @@ assistant: 根据文件内容继续推理
 
 下面看几个项目怎么做。
 
----
-
 ## 二、Claude Code：两条数据流，一条清 tool result，一条重建会话链
 
 Claude Code 的上下文压缩可以拆成两条数据流：microcompact 和完整 compact。前者不生成摘要，只改写旧工具结果；后者生成 compact summary，并在 transcript 里插入 compact boundary。
@@ -102,7 +94,7 @@ assistant: tool_use(Read id=1)
 user: tool_result(id=1, [Old tool result content cleared])
 ```
 
-注意它没有删掉 tool pair，也没有把工具调用变成自然语言摘要。它只是把高成本 payload 降级成一个合法、稳定、低 token 的结果。下一轮模型仍然能看到：之前确实读过文件，只是旧结果正文不再常驻上下文。
+microcompact 保留 tool pair，将高成本 payload 替换成合法、稳定、低 token 的结果。下一轮模型仍然能看到：之前确实读过文件，只是旧结果正文不再常驻上下文。
 
 完整 compact 的数据流更重。它的输入是 compact boundary 之后仍然有效的历史消息。压缩前会先清洗一遍：
 
@@ -137,8 +129,6 @@ user: 最新请求
 ```
 
 这也是它为什么要同时关心 token、附件、缓存、session chain 和 post-compact context restore。
-
----
 
 ## 三、Codex：把当前 history 直接替换成 replacement history
 
@@ -199,8 +189,6 @@ remote compaction v2 的数据流略有不同：
 所以 Codex 的核心是：
 
 > 输入是 session 当前 history，输出是下一轮直接使用的新 history；完整旧 history 不再作为模型输入继续增长，而是通过 compacted rollout item 留下折叠记录。
-
----
 
 ## 四、Hermes：从 message list 中切出“中间层”，再把它变成 reference-only handoff
 
@@ -273,8 +261,6 @@ latest user: 当前任务仍为真实消息
 
 Hermes 的 gateway hygiene 还会在 agent 启动前做同样方向的处理：如果 transcript 太大，先用 compressor 生成压缩消息，旧 session 可以切到新的 session id，旧 transcript 仍可通过 session search 找回。这说明 Hermes 把压缩放在两层：agent loop 内部救窗口，gateway 入口处防止长会话一启动就爆窗。
 
----
-
 ## 五、OpenClaw：压缩是一场会话迁移，不只是消息替换
 
 OpenClaw 的数据流比单纯 message compaction 更长，因为它把 compaction 当成 session mutation。一次手动 `sessions.compact` 大致先走控制面：
@@ -333,8 +319,6 @@ pre-compaction checkpoint snapshot
 ```
 
 下一轮模型真正看到的是更短的 active transcript。但系统仍然知道压缩前 leaf 在哪里，可以 branch、restore、导出或查看历史。这就是 OpenClaw 和“把旧消息删掉”之间最大的差别：它把 compaction 设计成一次可追踪的会话迁移。
-
----
 
 ## 六、nanobot：同样是 summary，一个进入 cursor，一个改写 session 文件
 
@@ -397,8 +381,6 @@ new user message
 - Dream：后续再从 `history.jsonl` 消费摘要，编辑 `SOUL.md`、`USER.md`、`memory/MEMORY.md` 等长期记忆。
 
 这解释了为什么“压缩”不能只问有没有 summary。真正要问的是 summary 进入哪里：是 prompt、history archive、session metadata，还是长期记忆文件。
-
----
 
 ## 七、deepagents：summary message 是入口，backend 文件是逃生门
 
@@ -472,8 +454,6 @@ model input：summary message + kept tail + pointer
 ```
 
 这套设计把“默认可见”和“按需可取”分开了。
-
----
 
 ## 八、这些实现的共同特征
 
@@ -589,8 +569,6 @@ Hermes 在 summary 前缀里强烈声明 reference only；OpenClaw 要求保留�
 
 Claude Code、Codex、OpenClaw、Hermes、deepagents 都能看到手动或 agentic compact 的影子。nanobot 则体现了后台 idle compact 的价值：用户离开后先整理旧上下文，回来时首 token 延迟更低，也不必重新处理长尾历史。
 
----
-
 ## 九、一个通用模型：上下文压缩其实是记忆分层
 
 如果把这些实现放在一起，可以抽象成一个通用模型：
@@ -633,8 +611,6 @@ flowchart TD
 
 压缩只是其中一层。它连接的是短期工作记忆和外部历史。
 
----
-
 ## 结语
 
 上下文压缩看起来是一个 token 优化问题，本质上是 agent runtime 的记忆管理问题。
@@ -648,8 +624,6 @@ Claude Code 用 microcompact 和 compact boundary 处理旧工具输出、附件
 模型每轮不需要看到所有东西，但系统必须知道哪些东西应该完整保留、哪些东西可以摘要、哪些东西只需要一个可恢复指针、哪些东西必须原样留在最近上下文中。
 
 这就是为什么上下文压缩不是“总结一下”这么简单。它是一套围绕 token 压力、消息结构、工具输出、缓存、恢复和长期记忆共同设计的工程机制。
-
----
 
 ## 参考源码
 

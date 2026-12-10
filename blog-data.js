@@ -130,7 +130,7 @@ window.BLOG_POSTS = [
     "categoryName": "论文解读",
     "date": "2026-08-21",
     "title": "经典论文解读（十）｜对齐与微调：QLoRA: Efficient Finetuning of Quantized LLMs",
-    "excerpt": "上一篇《LoRA》里我们算过一笔账：LoRA 把 GPT-3（175B）的微调显存从约 1.2TB 降到 350GB，checkpoint 从 350GB 降到 35MB。可这 350GB 里，LoRA 适配器只占很小一部分，绝大部分仍是冻",
+    "excerpt": "上一篇《LoRA》介绍了微调的显存开销：LoRA 把 GPT-3（175B）的微调显存从约 1.2TB 降到 350GB，checkpoint 从 350GB 降到 35MB。可这 350GB 里，LoRA 适配器只占很小一部分，绝大部分仍",
     "slug": "2026-08-21-qlora-paper-notes",
     "path": "blogs/papers/2026-08-21-qlora-paper-notes.md"
   },
@@ -228,8 +228,8 @@ window.BLOG_POSTS = [
     "category": "projects",
     "categoryName": "项目分享",
     "date": "2026-07-29",
-    "title": "AI 写得太快了：从 grill-me、OpenSpec 到 Superpowers",
-    "excerpt": "先说清楚一个容易混淆的地方：grill-me、OpenSpec 和 Superpowers 都不是新的 AI 编程模型。它们不替代 Claude、GPT 或其他底层模型，而是运行在 Claude Code、Codex、Cursor 等 Co",
+    "title": "AI 写得太快了：从 AI coding 最危险的时刻，往往是它写得太顺了。",
+    "excerpt": "你说“给博客加一个文章收藏功能”，agent 立刻开始搜索文件、设计数据结构、修改页面。几分钟后，它告诉你功能已经完成。然后你才发现：收藏是只保存在当前浏览器，还是要跨设备同步？无痕模式怎么办？收藏列表放在哪里？搜索结果能否只看收藏？文章重",
     "slug": "2026-07-29-think-before-ai-coding",
     "path": "blogs/projects/2026-07-29-think-before-ai-coding.md"
   },
@@ -247,7 +247,7 @@ window.BLOG_POSTS = [
     "categoryName": "项目分享",
     "date": "2026-06-17",
     "title": "Aegra 项目解读：自托管 LangSmith Deployments 替代品是怎么实现的",
-    "excerpt": "Aegra 的一句话定位很容易理解，但也很容易被说得过头：它是一个开源、自托管的 Agent Protocol server，目标是替代 LangSmith Deployments 这一层，而不是替代整个 LangSmith 平台。",
+    "excerpt": "Aegra 是一个开源、自托管的 Agent Protocol server。它解决的问题是：已有 LangGraph agent，怎样用与 LangSmith Deployments 类似的 API，将它部署到自己的基础设施上运行。",
     "slug": "2026-06-17-aegra-notes",
     "path": "blogs/projects/2026-06-17-aegra-notes.md"
   },
@@ -256,7 +256,7 @@ window.BLOG_POSTS = [
     "categoryName": "项目分享",
     "date": "2026-06-07",
     "title": "nanobot 源码解读：Dream 记忆引擎与自治 Agent 的设计",
-    "excerpt": "nanobot 是一个 Python 实现的轻量级个人 AI 助手框架。源码读下来，它在几个关键设计上的选择值得仔细看——有些是它独特的贡献，有些是它对已有趋势的工程实现，但合在一起构成了一套自洽的 Agent 设计思路。",
+    "excerpt": "nanobot 是一个 Python 实现的轻量级个人 AI 助手框架。我关注它怎样维护长期记忆、给 Agent 提供运行状态，以及在上下文压缩后继续追踪目标。",
     "slug": "2026-06-07-nanobot-notes",
     "path": "blogs/projects/2026-06-07-nanobot-notes.md"
   },
@@ -265,7 +265,7 @@ window.BLOG_POSTS = [
     "categoryName": "项目分享",
     "date": "2026-05-30",
     "title": "OpenClaw 项目解读",
-    "excerpt": "OpenClaw 是一个很容易被误解的项目。表面上看，它是“把 AI 助手接到 WhatsApp、Telegram、Discord、Slack、QQ、飞书等消息平台上”；但从源码和文档看，它真正想做的是一个本地优先的个人 Agent 操作系",
+    "excerpt": "OpenClaw 将 WhatsApp、Telegram、Discord、Slack、QQ、飞书等消息入口接到一个本地优先的个人 Agent 系统中：Gateway 常驻本机，负责路由、鉴权、审批、插件加载和状态管理；Agent 负责推理与",
     "slug": "2026-05-30-openclaw-notes",
     "path": "blogs/projects/2026-05-30-openclaw-notes.md"
   },
@@ -283,7 +283,7 @@ window.BLOG_POSTS = [
     "categoryName": "项目分享",
     "date": "2026-01-17",
     "title": "OpenCode 项目解读",
-    "excerpt": "OpenCode 是一个开源 AI 编程助手。它表面上是一个终端里的 coding agent，但从源码结构看，它更像一个围绕“项目上下文 + 会话状态 + 工具执行 + 权限控制”构建的智能编码平台。",
+    "excerpt": "OpenCode 是一个开源 AI 编程助手，TUI、Web、Desktop 和 SDK 共用后端服务。源码中，项目上下文、会话状态、工具执行和权限控制共同组成了它的运行时。",
     "slug": "2026-01-17-opencode-notes",
     "path": "blogs/projects/2026-01-17-opencode-notes.md"
   },
@@ -418,7 +418,7 @@ window.BLOG_POSTS = [
     "categoryName": "技术分享",
     "date": "2026-06-20",
     "title": "Agent 上下文压缩技术实现：为什么不是“把历史总结一下”这么简单",
-    "excerpt": "很多人第一次理解 agent 的上下文压缩时，会把它想成一个很朴素的动作：",
+    "excerpt": "Agent 上下文压缩需要同时管理消息结构、当前任务、工具结果与历史归档。摘要只是其中一个环节。",
     "slug": "2026-06-20-agent-context-compression",
     "path": "blogs/tech/2026-06-20-agent-context-compression.md"
   },
@@ -436,7 +436,7 @@ window.BLOG_POSTS = [
     "categoryName": "技术分享",
     "date": "2026-06-17",
     "title": "Agent 沙箱运行时隔离：容器、受限进程、MicroVM 与 WASM 的技术路线对比",
-    "excerpt": "Agent 沙箱最容易被误解成一个单点问题：是不是用了 Docker？是不是用了 Kubernetes？是不是套了一个虚拟机？",
+    "excerpt": "Agent 沙箱需要同时管理执行入口、文件、网络、资源与生命周期。选用 Docker、Kubernetes 或虚拟机之后，平台仍要明确这些边界：",
     "slug": "2026-06-17-agent-sandbox-runtime-isolation",
     "path": "blogs/tech/2026-06-17-agent-sandbox-runtime-isolation.md"
   },
@@ -445,7 +445,7 @@ window.BLOG_POSTS = [
     "categoryName": "技术分享",
     "date": "2026-06-14",
     "title": "Agent Subagent 机制设计：它到底是什么，为什么有用？",
-    "excerpt": "现在很多 Agent 产品都会提到 subagent、worker agent、team、swarm。这些词听起来很复杂，好像背后有一套很神秘的多智能体架构。",
+    "excerpt": "主 agent 可以把子任务委派给另一个 agent loop。运行时通常将这项能力暴露为工具：主 agent 给出任务与上下文，运行时启动 subagent，执行完成后再把结果交回。",
     "slug": "2026-06-14-agent-subagent-mechanism",
     "path": "blogs/tech/2026-06-14-agent-subagent-mechanism.md"
   },
@@ -454,7 +454,7 @@ window.BLOG_POSTS = [
     "categoryName": "技术分享",
     "date": "2026-06-07",
     "title": "AI Agent 多租户工作区隔离：从文件存储到沙箱容器的架构设计",
-    "excerpt": "AI Agent 和传统 SaaS 有一个关键差异：Agent 不是只读数据库、返回 JSON，它需要在真实的操作系统环境里执行代码、读写文件、安装依赖。当一个平台要服务多个用户、每个用户有多个对话时，一个根本问题就出现了——如何让 Age",
+    "excerpt": "AI Agent 和传统 SaaS 有一个关键差异：Agent 不是只读数据库、返回 JSON，它需要在真实的操作系统环境里执行代码、读写文件、安装依赖。当一个平台要服务多个用户、每个用户有多个对话时，一个根本问题就出现了——如何为 Age",
     "slug": "2026-06-07-agent-workspace-isolation",
     "path": "blogs/tech/2026-06-07-agent-workspace-isolation.md"
   },
@@ -463,7 +463,7 @@ window.BLOG_POSTS = [
     "categoryName": "技术分享",
     "date": "2026-01-25",
     "title": "从 Function Call 到 Skills：Agent 运行能力的历史发展",
-    "excerpt": "讨论 agent 工程时，经常会把 Function Call、Tool Call、MCP、CLI 和 Skills 混在一起说。它们确实都和“让模型使用外部能力”有关，但不是同一种东西，也不是简单的替代关系。",
+    "excerpt": "Function Call、Tool Call、MCP、CLI 和 Skills 分别涉及调用意图、工具接口、外部连接、命令执行与任务组织。理解它们，可以沿着模型发起请求、runtime 执行、结果回填这条链路展开。",
     "slug": "2026-01-25-tool-call-and-skills",
     "path": "blogs/tech/2026-01-25-tool-call-and-skills.md"
   },
@@ -472,7 +472,7 @@ window.BLOG_POSTS = [
     "categoryName": "技术分享",
     "date": "2025-12-30",
     "title": "项目记忆文件：CLAUDE.md / AGENTS.md",
-    "excerpt": "如果把 coding agent 当成一个会写代码的聊天机器人，CLAUDE.md 和 AGENTS.md 看起来就只是两份“说明文档”。但如果把 agent runtime 拆开看，它们的位置要更靠前：它们不是给人读的 README，而是",
+    "excerpt": "CLAUDE.md 和 AGENTS.md 保存项目长期有效的工作说明。coding agent 进入仓库时，runtime 将这些说明加载进模型上下文，让构建命令、目录约定和验证要求随项目一起维护。",
     "slug": "2025-12-30-project-memory-files",
     "path": "blogs/tech/2025-12-30-project-memory-files.md"
   },
@@ -508,7 +508,7 @@ window.BLOG_POSTS = [
     "categoryName": "技术分享",
     "date": "2024-08-20",
     "title": "Python 语言面试笔记",
-    "excerpt": "这篇笔记整理 Python 面试里最常见的基础问题：语法、数据类型、函数、面向对象、内存管理、异常、高级特性、并发和常用标准库。写法偏复习向，先给能直接回答的问题，再补充容易混淆的边界。",
+    "excerpt": "这篇笔记按语法、数据类型、函数、面向对象、内存管理、异常、并发和标准库整理 Python 面试问题，便于按主题复习和查阅。",
     "slug": "2024-08-20-python-notes",
     "path": "blogs/tech/2024-08-20-python-notes.md"
   },
@@ -526,7 +526,7 @@ window.BLOG_POSTS = [
     "categoryName": "技术分享",
     "date": "2024-03-20",
     "title": "C++ 语言面试笔记",
-    "excerpt": "这篇笔记是我24年初的时候准备面试的时候写的第一篇笔记，也是我整理我的博客内容的第一篇。内容按面试中最常被追问的路径整理：内存与对象表示、资源管理、面向对象、现代 C++ 和 STL。它不是语法大全，更像是一份复习地图：先给能直接回答面试官",
+    "excerpt": "这篇笔记写于 2024 年初准备面试时，也是我整理博客的第一篇。内容按面试中常被追问的路径组织：内存与对象表示、资源管理、面向对象、现代 C++ 和 STL。",
     "slug": "2024-03-20-cpp-notes",
     "path": "blogs/tech/2024-03-20-cpp-notes.md"
   }
