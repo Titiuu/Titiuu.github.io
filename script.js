@@ -291,6 +291,154 @@ function setupGlobalSearch() {
   });
 }
 
+function setupReaderDirectory(reader, preview) {
+  const sidebar = reader.querySelector(".reader-sidebar");
+  const toggle = reader.querySelector(".reader-directory-toggle");
+  const close = reader.querySelector(".reader-directory-close");
+  const edge = reader.querySelector(".reader-edge");
+  const backdrop = reader.querySelector(".reader-backdrop");
+  const header = document.querySelector(".site-header");
+  const mouseMode = matchMedia("(hover: hover) and (pointer: fine)");
+  const timing = { enter: 150, leave: 300, idle: 4000, edge: 24 };
+  let opened = false;
+  let keyboard = false;
+  let headerBottom = 0;
+  let enterTimer;
+  let leaveTimer;
+  let idleTimer;
+  let returnFocus = toggle;
+
+  function clearTimers() {
+    clearTimeout(enterTimer);
+    clearTimeout(leaveTimer);
+    clearTimeout(idleTimer);
+    enterTimer = leaveTimer = idleTimer = undefined;
+  }
+
+  function protectedFocus() {
+    const active = document.activeElement;
+    return sidebar.contains(active) &&
+      (keyboard || active.matches("input, textarea, select, [contenteditable]"));
+  }
+
+  function setOpen(next, focusTarget) {
+    clearTimers();
+    if (next && !opened) returnFocus = document.activeElement;
+    if (!next) {
+      const target = focusTarget || (sidebar.contains(document.activeElement) ? toggle : null);
+      target?.focus({ preventScroll: true });
+    }
+    opened = next;
+    reader.classList.toggle("is-directory-open", opened);
+    toggle.setAttribute("aria-expanded", String(opened));
+    sidebar.inert = !opened;
+    sidebar.setAttribute("aria-hidden", String(!opened));
+    backdrop.hidden = !opened || mouseMode.matches;
+    document.body.classList.toggle("reader-scroll-locked", opened && !mouseMode.matches);
+    if (opened && !mouseMode.matches) {
+      sidebar.setAttribute("role", "dialog");
+      sidebar.setAttribute("aria-modal", "true");
+    } else {
+      sidebar.removeAttribute("role");
+      sidebar.removeAttribute("aria-modal");
+    }
+    if (opened && focusTarget) focusTarget.focus({ preventScroll: true });
+    if (opened) restartIdle();
+  }
+
+  function restartIdle() {
+    clearTimeout(idleTimer);
+    if (opened && mouseMode.matches && !protectedFocus()) {
+      idleTimer = setTimeout(() => setOpen(false), timing.idle);
+    }
+  }
+
+  function scheduleLeave() {
+    clearTimeout(enterTimer);
+    enterTimer = undefined;
+    if (opened && !protectedFocus() && !leaveTimer) {
+      leaveTimer = setTimeout(() => setOpen(false), timing.leave);
+    }
+  }
+
+  function updateHeader() {
+    headerBottom = Math.max(0, header.getBoundingClientRect().bottom);
+    reader.style.setProperty("--reader-header-bottom", `${headerBottom}px`);
+  }
+
+  reader.classList.add("is-immersive");
+  toggle.hidden = close.hidden = edge.hidden = false;
+  updateHeader();
+  new ResizeObserver(updateHeader).observe(header);
+  window.addEventListener("resize", updateHeader);
+  setOpen(false);
+
+  toggle.addEventListener("click", () => setOpen(!opened, opened ? toggle : close));
+  close.addEventListener("click", () => setOpen(false, toggle));
+  backdrop.addEventListener("click", () => setOpen(false,
+    returnFocus instanceof HTMLElement && returnFocus !== document.body ? returnFocus : toggle));
+
+  document.addEventListener("pointerdown", (event) => {
+    keyboard = false;
+    if (sidebar.contains(event.target)) restartIdle();
+    if (opened && mouseMode.matches && !sidebar.contains(event.target) && !toggle.contains(event.target)) {
+      setOpen(false);
+    }
+  });
+  document.addEventListener("pointermove", (event) => {
+    if (!mouseMode.matches || event.pointerType === "touch") return;
+    const inEdge = event.clientX <= timing.edge && event.clientY >= headerBottom;
+    const inDirectory = sidebar.contains(event.target) || toggle.contains(event.target);
+    if (inEdge || inDirectory) {
+      clearTimeout(leaveTimer);
+      leaveTimer = undefined;
+      if (opened) restartIdle();
+      else if (!enterTimer) enterTimer = setTimeout(() => setOpen(true), timing.enter);
+    } else scheduleLeave();
+  });
+  document.documentElement.addEventListener("pointerleave", scheduleLeave);
+  sidebar.addEventListener("wheel", restartIdle, { passive: true });
+  sidebar.addEventListener("input", restartIdle);
+  sidebar.addEventListener("focusin", () => {
+    if (!opened) setOpen(true);
+    clearTimers();
+    restartIdle();
+  });
+  sidebar.addEventListener("focusout", () => {
+    queueMicrotask(() => {
+      if (opened && !protectedFocus()) restartIdle();
+    });
+  });
+  document.addEventListener("keydown", (event) => {
+    keyboard = true;
+    if (!opened) return;
+    if (event.key === "Escape") {
+      event.preventDefault();
+      setOpen(false, toggle);
+      return;
+    }
+    if (sidebar.contains(document.activeElement)) clearTimers();
+    if (!mouseMode.matches && event.key === "Tab") {
+      const items = [...sidebar.querySelectorAll("button, input, a[href], [tabindex='0']")]
+        .filter((item) => !item.disabled && item.getClientRects().length);
+      const first = items[0];
+      const last = items[items.length - 1];
+      if (event.shiftKey && (document.activeElement === first || !sidebar.contains(document.activeElement))) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && (document.activeElement === last || !sidebar.contains(document.activeElement))) {
+        event.preventDefault();
+        first.focus();
+      }
+    }
+  });
+  mouseMode.addEventListener("change", () => setOpen(false));
+  window.addEventListener("blur", () => {
+    if (mouseMode.matches) setOpen(false);
+  });
+  return () => setOpen(false, preview);
+}
+
 function setupReaderPage() {
   const reader = document.querySelector("[data-reader]");
   if (!reader) {
@@ -306,6 +454,7 @@ function setupReaderPage() {
   const list = document.getElementById("reader-list");
   const search = document.getElementById("category-search");
   const preview = document.getElementById("markdown-preview");
+  const closeDirectoryAfterSelection = setupReaderDirectory(reader, preview);
   const sortToggle = document.querySelector("[data-sort-toggle]");
   const sortLabel = sortToggle?.querySelector("[data-sort-label]");
   let direction = "desc";
@@ -423,6 +572,7 @@ function setupReaderPage() {
       button.addEventListener("click", () => {
         const post = visiblePosts.find((item) => item.slug === button.dataset.slug);
         selectPost(post);
+        closeDirectoryAfterSelection();
       });
     });
 

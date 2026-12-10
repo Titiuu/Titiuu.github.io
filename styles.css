@@ -1001,6 +1001,104 @@ a.more-mark:hover {
   }
 }
 
+/* Progressive enhancement: the original directory remains usable without JS. */
+.reader-layout.is-immersive {
+  display: block;
+  z-index: auto;
+  width: min(900px, calc(100% - 36px));
+}
+
+.is-immersive .reader-sidebar {
+  position: fixed;
+  z-index: 32;
+  top: calc(var(--reader-header-bottom, 86px) + 12px);
+  bottom: 16px;
+  left: 12px;
+  width: min(340px, calc(100vw - 32px));
+  height: calc(100dvh - var(--reader-header-bottom, 86px) - 28px);
+  min-height: 0;
+  max-height: none;
+  align-self: auto;
+  overflow: hidden;
+  background: var(--paper);
+  transform: translateX(calc(-100% - 20px));
+  visibility: hidden;
+  transition: transform 200ms ease, visibility 200ms;
+}
+
+.is-immersive.is-directory-open .reader-sidebar {
+  transform: translateX(0);
+  visibility: visible;
+}
+
+.reader-directory-toggle,
+.reader-directory-close {
+  border: 1px solid var(--line);
+  background: var(--paper);
+  color: var(--ink);
+  font: inherit;
+  cursor: pointer;
+}
+
+.reader-directory-toggle {
+  position: fixed;
+  z-index: 29;
+  top: calc(var(--reader-header-bottom, 86px) + 22px);
+  left: 0;
+  padding: 12px 8px;
+  writing-mode: vertical-rl;
+  letter-spacing: .18em;
+  border-radius: 0 5px 5px 0;
+  box-shadow: 0 4px 16px rgba(40, 43, 36, .08);
+}
+
+.reader-directory-close {
+  align-self: flex-end;
+  flex-shrink: 0;
+  padding: 5px 9px;
+  margin-bottom: 12px;
+  color: var(--muted);
+  font-size: .82rem;
+}
+
+.reader-directory-toggle:focus-visible,
+.reader-directory-close:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+.reader-edge {
+  position: fixed;
+  z-index: 28;
+  top: var(--reader-header-bottom, 86px);
+  bottom: 0;
+  left: 0;
+  width: 24px;
+  pointer-events: none;
+}
+
+.reader-backdrop {
+  position: fixed;
+  z-index: 30;
+  inset: 0;
+  background: rgba(28, 38, 33, .28);
+}
+
+.reader-scroll-locked {
+  overflow: hidden;
+}
+
+.is-immersive .reader-list {
+  min-height: 0;
+  overscroll-behavior: contain;
+}
+
+@media (max-width: 820px) {
+  .reader-layout.is-immersive {
+    width: calc(100% - 28px);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

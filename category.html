@@ -42,7 +42,11 @@
     </header>
 
     <main class="reader-layout" data-reader>
-      <aside class="reader-sidebar" aria-labelledby="reader-title">
+      <button class="reader-directory-toggle" type="button" aria-expanded="false" aria-controls="reader-sidebar" hidden>目录</button>
+      <div class="reader-edge" aria-hidden="true" hidden></div>
+      <div class="reader-backdrop" hidden></div>
+      <aside class="reader-sidebar" id="reader-sidebar" aria-labelledby="reader-title" tabindex="-1">
+        <button class="reader-directory-close" type="button" aria-label="关闭博客目录" hidden>关闭 <span aria-hidden="true">×</span></button>
         <p class="eyebrow" id="reader-eyebrow">博客目录</p>
         <h1 id="reader-title">论文解读</h1>
         <p class="reader-count" id="reader-count"></p>
@@ -68,7 +72,7 @@
         <ol class="reader-list" id="reader-list"></ol>
       </aside>
 
-      <article class="markdown-preview" id="markdown-preview" aria-live="polite"></article>
+      <article class="markdown-preview" id="markdown-preview" aria-live="polite" tabindex="-1"></article>
     </main>
 
     <footer class="site-footer">
