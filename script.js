@@ -562,10 +562,10 @@ function setupReaderOutline(reader, preview, panels) {
       list.replaceChildren();
     },
     build() {
-      headings = [...preview.querySelectorAll("h1, h2")].filter((heading) => heading.textContent.trim());
+      headings = [...preview.querySelectorAll("h2, h3")].filter((heading) => heading.textContent.trim());
       const usedIds = new Set([...document.querySelectorAll("[id]")]
         .filter((element) => !headings.includes(element)).map((element) => element.id));
-      const hasLevelOne = headings.some((heading) => heading.tagName === "H1");
+      const hasLevelTwo = headings.some((heading) => heading.tagName === "H2");
       headings.forEach((heading, index) => {
         const text = heading.textContent.trim().replace(/\s+/g, " ");
         const base = heading.id || `section-${text.normalize("NFKC").toLowerCase()
@@ -577,7 +577,7 @@ function setupReaderOutline(reader, preview, panels) {
         heading.id = id;
         heading.tabIndex = -1;
         const item = document.createElement("li");
-        item.classList.toggle("is-subheading", hasLevelOne && heading.tagName === "H2");
+        item.classList.toggle("is-subheading", hasLevelTwo && heading.tagName === "H3");
         const link = document.createElement("a");
         link.href = `#${encodeURIComponent(id)}`;
         link.dataset.headingIndex = index;

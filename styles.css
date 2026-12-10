@@ -1146,7 +1146,7 @@ a.more-mark:hover {
   border-radius: 5px 0 0 5px;
 }
 
-.markdown-preview :is(h1, h2) {
+.markdown-preview :is(h2, h3) {
   scroll-margin-top: calc(var(--reader-header-bottom, 86px) + 24px);
 }
 
