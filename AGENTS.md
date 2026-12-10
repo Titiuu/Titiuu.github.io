@@ -1,49 +1,49 @@
-# Repository Guidelines
+# 仓库约定
 
-## Project Boundaries
+## 项目边界
 
-Keep the blog compatible with static hosting and dependency-light; prefer plain browser APIs over new build tooling. Treat CDN additions as project dependencies and document why they are needed. Do not commit secrets or tokens.
+保持博客兼容静态托管，尽量减少依赖；优先使用浏览器原生 API，避免引入新的构建工具。新增 CDN 资源也视为新增项目依赖，需要说明引入理由。不要提交密钥或令牌。
 
-`blog-data.js` is generated; do not edit it by hand. After adding, deleting, or renaming posts, regenerate it with `scripts/generate-blog-data.mjs`. Keep the index in sync when publishing posts; exclude `notes/`.
+`blog-data.js` 是生成文件，不要手动编辑。新增、删除或重命名文章后，运行 `scripts/generate-blog-data.mjs` 重新生成。发布文章时保持索引同步，索引不包含 `notes/`。
 
-## Writing Conventions
+## 写作约定
 
-- `notes/` is reserved for the author's own notes, collected material, and future blog content. Do not use it for generated outlines, drafts, research summaries, or temporary workspaces unless explicitly requested. This boundary overrides writing skills' default working directories.
-- Reference source files with repository-relative paths or public links; never include personal development environment paths in article content. Keep source links in the final reference section, including links to paper sections or tables. Preserve factual attribution in prose; add inline source links only when explicitly requested.
-- After completing a post, remove task-generated outlines, draft versions, source summaries, preview screenshots, and empty temporary directories. Keep the final article, required images, and generated index; preserve existing notes and unrelated files. This cleanup rule overrides skills' artifact-retention defaults unless the user explicitly asks to retain intermediates.
+- `notes/` 专供作者存放个人笔记、收集的资料和未来博客素材。除非用户明确要求，否则不要将生成的提纲、草稿、研究摘要或临时工作目录放入其中。这条约定优先于写作技能的默认工作目录设置。
+- 引用源文件时，使用仓库相对路径或公开链接；文章正文中不要出现个人开发环境路径。来源链接统一放在文末参考资料中，包括指向论文具体章节或表格的链接。正文保留事实归属说明；仅在用户明确要求时添加行内来源链接。
+- 完成文章后，删除本任务生成的提纲、草稿版本、来源摘要、预览截图和空临时目录。保留最终文章、必要图片和生成索引；保留已有笔记及无关文件。除非用户明确要求保留中间产物，否则这条清理约定优先于技能的产物保留默认设置。
 
-## Blog Writing
+## 博客写作
 
 - 新写、扩写和润色博客时，使用 `blog-draft` 与 `natural-chinese-writing`，从构思阶段执行自然表达要求。
-- 以作者 notes、明确反馈和 Plan 阶段确认的判断为立场依据，保留有辨识度的表达、观点力度和优先级。文章可以有明确取舍，无须覆盖所有角度。
+- 以作者笔记、明确反馈和规划（Plan）阶段确认的判断为立场依据，保留有辨识度的表达、观点力度和优先级。文章可以有明确取舍，无须覆盖所有角度。
 - 写作阶段不擅自收窄已确认观点，不为普通反例、潜在误读或显得周全增加正文。新发现足以推翻核心结论的事实问题，在正文外说明证据与影响，解决后再完成相关论证；其他部分继续推进。
 - 必要技术条件放在相关论述处，避免重复设防。不要凭空制造作者经历或个人立场。
 
-## Choosing Content Formats
+## 内容形式选择
 
-Choose the form that serves the content; avoid diagrams or tables that repeat the prose sentence by sentence.
+根据内容选择形式，避免用图表逐句重复正文。
 
-| Form | Purpose |
+| 形式 | 用途 |
 | --- | --- |
-| Prose | Explain concepts, conditions, causal relationships, reasoning, and conclusions; provide necessary context for visuals. |
-| Tables | Align shared dimensions for comparisons, mappings, selection criteria, and parameter lists. |
-| Mermaid flowcharts | Show steps, dependencies, branches, state transitions, and simple component relationships. |
-| SVG | Precisely express position, size, alignment, nesting, and parallel relationships, such as request swimlanes, batch composition, scheduling rounds, memory layouts, and tensor structures. |
+| 正文 | 解释概念、条件、因果关系、推理和结论，为图示提供必要背景。 |
+| 表格 | 按共同维度对齐比较、映射、选择标准和参数列表。 |
+| Mermaid 流程图 | 展示步骤、依赖、分支、状态转换和简单的组件关系。 |
+| SVG | 精确表达位置、大小、对齐、嵌套和并行关系，例如请求泳道、批次组成、调度轮次、内存布局和张量结构。 |
 
-Prefer SVG for layouts showing concurrent requests and scheduling. Write SVG directly when appropriate; no plotting library is required.
+展示并发请求和调度布局时，优先使用 SVG。适合时直接编写 SVG，无须引入绘图库。
 
-## SVG Assets and Validation
+## SVG 资源与验证
 
-- Store article images in `assets/images/<topic>/` with descriptive filenames.
-- Use image paths relative to the Markdown article file. The web reader resolves these against the article URL, supporting editor previews and deployment under a subpath.
-- Give SVGs a `viewBox`, readable text, coordinated colors, and descriptive information such as a title and description. Pair colors with labels to convey meaning.
-- Default SVG display width to **480px**; set explicit width and height with a matching `viewBox` aspect ratio, and scale down proportionally on narrow screens. Use **400px** for simple diagrams or **600–760px** when horizontal relationships require more space. Let content determine height; avoid excessive whitespace and unnecessary enlargement.
-- Judge typography at the final display size: default to **16px** body text, **18px** section headings, **20px** diagram titles, and **14px** supporting notes. Check desktop and mobile rendering before delivery and correct oversized or undersized text caused by scaling. Use the illustrations in `blogs/tech/2026-12-09-agent-task-evaluation.md` as a reference.
-- Clearly distinguish rounds, time, counts, and proportions. Label teaching models and drawings that are not to scale.
-- Verify asset paths, SVG structure, browser rendering, and narrow-screen readability. State any checks the available environment prevents.
+- 文章图片存放在 `assets/images/<topic>/`，使用能说明内容的文件名。
+- 图片路径相对于 Markdown 文章文件。网页阅读器会以文章 URL 为基准解析这些路径，兼容编辑器预览和子路径部署。
+- SVG 应包含 `viewBox`、清晰可读的文字、协调的配色，以及标题和描述等说明信息。颜色应配合文字标签传达含义。
+- SVG 默认显示宽度为 **480px**；显式设置宽度和高度，宽高比与 `viewBox` 一致，在窄屏上等比例缩小。简单图使用 **400px**；横向关系需要更多空间时使用 **600–760px**。高度由内容决定，避免过多留白和无必要的放大。
+- 以最终显示尺寸判断文字大小：正文默认 **16px**，分区标题 **18px**，图标题 **20px**，辅助说明 **14px**。交付前检查桌面和移动端渲染，修正缩放造成的文字过大或过小问题。可参考 `blogs/tech/2026-12-09-agent-task-evaluation.md` 中的插图。
+- 清楚区分轮次、时间、数量和比例。教学模型和未按比例绘制的图示应明确标注。
+- 验证资源路径、SVG 结构、浏览器渲染和窄屏可读性。若环境限制导致部分检查无法完成，应明确说明。
 
-## Verification and Pull Requests
+## 验证与拉取请求
 
-Match verification to the change: check JavaScript syntax for code changes and manually exercise affected browser behavior. For reader changes, cover affected navigation, search, sorting, direct post links, and Markdown rendering, including tables, code blocks, and Mermaid diagrams.
+验证范围应与改动相匹配：代码改动需检查 JavaScript 语法，并手动验证受影响的浏览器行为。修改阅读器时，检查受影响的导航、搜索、排序、文章直达链接和 Markdown 渲染，包括表格、代码块及 Mermaid 图。
 
-Pull requests should include a concise summary, verification steps, screenshots for visual changes, and whether generated data files were refreshed.
+拉取请求（PR）应包含简要说明、验证步骤、视觉改动的截图，以及是否已更新生成数据文件。
