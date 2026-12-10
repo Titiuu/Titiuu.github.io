@@ -1008,7 +1008,8 @@ a.more-mark:hover {
   width: min(900px, calc(100% - 36px));
 }
 
-.is-immersive .reader-sidebar {
+.is-immersive .reader-sidebar,
+.is-immersive .reader-outline {
   position: fixed;
   z-index: 32;
   top: calc(var(--reader-header-bottom, 86px) + 12px);
@@ -1023,12 +1024,84 @@ a.more-mark:hover {
   background: var(--paper);
   transform: translateX(calc(-100% - 20px));
   visibility: hidden;
-  transition: transform 200ms ease, visibility 200ms;
+  transition: transform 200ms ease, visibility 0s 200ms;
 }
 
 .is-immersive.is-directory-open .reader-sidebar {
   transform: translateX(0);
   visibility: visible;
+  transition-delay: 0s;
+}
+
+.is-immersive .reader-outline {
+  right: 12px;
+  left: auto;
+  width: min(280px, calc(100vw - 32px));
+  display: flex;
+  flex-direction: column;
+  padding: 20px;
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow);
+  transform: translateX(calc(100% + 20px));
+}
+
+.is-immersive .reader-outline[hidden] {
+  display: none;
+}
+
+.is-immersive.is-outline-open .reader-outline {
+  transform: translateX(0);
+  visibility: visible;
+  transition-delay: 0s;
+}
+
+.reader-outline h2 {
+  margin: 0 0 20px;
+  font-size: 1.5rem;
+  line-height: 1.25;
+}
+
+.reader-outline nav {
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.reader-outline-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.reader-outline-list a {
+  display: block;
+  padding: 10px 8px;
+  border-left: 2px solid transparent;
+  color: var(--muted);
+  font-size: .9rem;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+  text-decoration: none;
+  transition: color 160ms ease, background 160ms ease;
+}
+
+.reader-outline-list .is-subheading a {
+  padding-left: 20px;
+}
+
+.reader-outline-list a:hover,
+.reader-outline-list a.is-active {
+  color: var(--accent-dark);
+  background: rgba(182, 63, 45, .06);
+}
+
+.reader-outline-list a.is-active {
+  border-left-color: var(--accent);
+}
+
+.reader-outline-list a:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
 }
 
 .reader-directory-toggle,
@@ -1067,14 +1140,14 @@ a.more-mark:hover {
   outline-offset: 3px;
 }
 
-.reader-edge {
-  position: fixed;
-  z-index: 28;
-  top: var(--reader-header-bottom, 86px);
-  bottom: 0;
-  left: 0;
-  width: 24px;
-  pointer-events: none;
+.reader-outline-toggle {
+  right: 0;
+  left: auto;
+  border-radius: 5px 0 0 5px;
+}
+
+.markdown-preview :is(h1, h2) {
+  scroll-margin-top: calc(var(--reader-header-bottom, 86px) + 24px);
 }
 
 .reader-backdrop {

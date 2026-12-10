@@ -291,73 +291,81 @@ function setupGlobalSearch() {
   });
 }
 
-function setupReaderDirectory(reader, preview) {
-  const sidebar = reader.querySelector(".reader-sidebar");
-  const toggle = reader.querySelector(".reader-directory-toggle");
-  const close = reader.querySelector(".reader-directory-close");
-  const edge = reader.querySelector(".reader-edge");
+function setupReaderPanels(reader) {
+  const panels = [
+    { name: "directory", panel: reader.querySelector(".reader-sidebar"),
+      toggle: reader.querySelector(".reader-directory-toggle:not(.reader-outline-toggle)"), available: true },
+    { name: "outline", panel: reader.querySelector(".reader-outline"),
+      toggle: reader.querySelector(".reader-outline-toggle"), available: false },
+  ];
   const backdrop = reader.querySelector(".reader-backdrop");
   const header = document.querySelector(".site-header");
   const mouseMode = matchMedia("(hover: hover) and (pointer: fine)");
   const timing = { enter: 150, leave: 300, idle: 4000, edge: 24 };
-  let opened = false;
+  let opened = null;
   let keyboard = false;
   let headerBottom = 0;
   let enterTimer;
   let leaveTimer;
   let idleTimer;
-  let returnFocus = toggle;
+  let pendingPanel = null;
+  let returnFocus;
 
   function clearTimers() {
     clearTimeout(enterTimer);
     clearTimeout(leaveTimer);
     clearTimeout(idleTimer);
     enterTimer = leaveTimer = idleTimer = undefined;
+    pendingPanel = null;
   }
 
   function protectedFocus() {
     const active = document.activeElement;
-    return sidebar.contains(active) &&
+    return opened?.panel.contains(active) &&
       (keyboard || active.matches("input, textarea, select, [contenteditable]"));
   }
 
-  function setOpen(next, focusTarget) {
+  function setOpen(next = null, focusTarget) {
+    if (next && !next.available) return;
     clearTimers();
-    if (next && !opened) returnFocus = document.activeElement;
-    if (!next) {
-      const target = focusTarget || (sidebar.contains(document.activeElement) ? toggle : null);
-      target?.focus({ preventScroll: true });
-    }
+    if (next && next !== opened) returnFocus = document.activeElement;
+    const target = focusTarget || (opened?.panel.contains(document.activeElement) ? opened.toggle : null);
+    // Move focus out before hiding the old panel from assistive technology.
+    if (target && !next?.panel.contains(target)) target.focus({ preventScroll: true });
     opened = next;
-    reader.classList.toggle("is-directory-open", opened);
-    toggle.setAttribute("aria-expanded", String(opened));
-    sidebar.inert = !opened;
-    sidebar.setAttribute("aria-hidden", String(!opened));
+    panels.forEach((item) => {
+      const active = item === opened;
+      reader.classList.toggle(`is-${item.name}-open`, active);
+      item.toggle.setAttribute("aria-expanded", String(active));
+      item.panel.inert = !active;
+      item.panel.setAttribute("aria-hidden", String(!active));
+      if (active && !mouseMode.matches) {
+        item.panel.setAttribute("role", "dialog");
+        item.panel.setAttribute("aria-modal", "true");
+      } else {
+        item.panel.removeAttribute("role");
+        item.panel.removeAttribute("aria-modal");
+      }
+    });
     backdrop.hidden = !opened || mouseMode.matches;
-    document.body.classList.toggle("reader-scroll-locked", opened && !mouseMode.matches);
-    if (opened && !mouseMode.matches) {
-      sidebar.setAttribute("role", "dialog");
-      sidebar.setAttribute("aria-modal", "true");
-    } else {
-      sidebar.removeAttribute("role");
-      sidebar.removeAttribute("aria-modal");
-    }
-    if (opened && focusTarget) focusTarget.focus({ preventScroll: true });
+    document.body.classList.toggle("reader-scroll-locked", Boolean(opened && !mouseMode.matches));
+    if (target && next?.panel.contains(target)) target.focus({ preventScroll: true });
     if (opened) restartIdle();
   }
 
   function restartIdle() {
     clearTimeout(idleTimer);
     if (opened && mouseMode.matches && !protectedFocus()) {
-      idleTimer = setTimeout(() => setOpen(false), timing.idle);
+      idleTimer = setTimeout(() => setOpen(), timing.idle);
     }
   }
 
   function scheduleLeave() {
     clearTimeout(enterTimer);
     enterTimer = undefined;
+    pendingPanel = null;
     if (opened && !protectedFocus() && !leaveTimer) {
-      leaveTimer = setTimeout(() => setOpen(false), timing.leave);
+      leaveTimer = setTimeout(() => setOpen(), timing.leave);
     }
   }
 
@@ -367,76 +375,222 @@ function setupReaderDirectory(reader, preview) {
   }
 
   reader.classList.add("is-immersive");
-  toggle.hidden = close.hidden = edge.hidden = false;
   updateHeader();
   new ResizeObserver(updateHeader).observe(header);
   window.addEventListener("resize", updateHeader);
-  setOpen(false);
-
-  toggle.addEventListener("click", () => setOpen(!opened, opened ? toggle : close));
-  close.addEventListener("click", () => setOpen(false, toggle));
-  backdrop.addEventListener("click", () => setOpen(false,
-    returnFocus instanceof HTMLElement && returnFocus !== document.body ? returnFocus : toggle));
+  panels.forEach((item) => {
+    const close = item.panel.querySelector(".reader-directory-close");
+    item.toggle.hidden = !item.available;
+    close.hidden = false;
+    item.toggle.addEventListener("click", () => setOpen(opened === item ? null : item,
+      opened === item ? item.toggle : close));
+    close.addEventListener("click", () => setOpen(null, item.toggle));
+    item.panel.addEventListener("wheel", restartIdle, { passive: true });
+    item.panel.addEventListener("input", restartIdle);
+    item.panel.addEventListener("focusin", () => {
+      clearTimers();
+      restartIdle();
+    });
+    item.panel.addEventListener("focusout", () => {
+      queueMicrotask(() => {
+        if (opened && !protectedFocus()) restartIdle();
+      });
+    });
+  });
+  setOpen();
+  backdrop.addEventListener("click", () => setOpen(null,
+    returnFocus instanceof HTMLElement && returnFocus.isConnected && returnFocus !== document.body
+      ? returnFocus : opened?.toggle));
 
   document.addEventListener("pointerdown", (event) => {
     keyboard = false;
-    if (sidebar.contains(event.target)) restartIdle();
-    if (opened && mouseMode.matches && !sidebar.contains(event.target) && !toggle.contains(event.target)) {
-      setOpen(false);
-    }
+    if (opened?.panel.contains(event.target)) restartIdle();
+    else if (opened && mouseMode.matches && !opened.toggle.contains(event.target)) setOpen();
   });
   document.addEventListener("pointermove", (event) => {
     if (!mouseMode.matches || event.pointerType === "touch") return;
-    const inEdge = event.clientX <= timing.edge && event.clientY >= headerBottom;
-    const inDirectory = sidebar.contains(event.target) || toggle.contains(event.target);
-    if (inEdge || inDirectory) {
+    const candidate = panels.find((item) => item.available &&
+      (item.toggle.contains(event.target) || (item === opened && item.panel.contains(event.target)) ||
+        (event.clientY >= headerBottom && (item.name === "directory"
+          ? event.clientX <= timing.edge : event.clientX >= innerWidth - timing.edge))));
+    if (candidate) {
       clearTimeout(leaveTimer);
       leaveTimer = undefined;
-      if (opened) restartIdle();
-      else if (!enterTimer) enterTimer = setTimeout(() => setOpen(true), timing.enter);
+      if (opened === candidate) restartIdle();
+      else if (pendingPanel !== candidate) {
+        clearTimeout(enterTimer);
+        pendingPanel = candidate;
+        enterTimer = setTimeout(() => setOpen(candidate), timing.enter);
+      }
     } else scheduleLeave();
   });
   document.documentElement.addEventListener("pointerleave", scheduleLeave);
-  sidebar.addEventListener("wheel", restartIdle, { passive: true });
-  sidebar.addEventListener("input", restartIdle);
-  sidebar.addEventListener("focusin", () => {
-    if (!opened) setOpen(true);
-    clearTimers();
-    restartIdle();
-  });
-  sidebar.addEventListener("focusout", () => {
-    queueMicrotask(() => {
-      if (opened && !protectedFocus()) restartIdle();
-    });
-  });
   document.addEventListener("keydown", (event) => {
     keyboard = true;
     if (!opened) return;
     if (event.key === "Escape") {
       event.preventDefault();
-      setOpen(false, toggle);
+      setOpen(null, opened.toggle);
       return;
     }
-    if (sidebar.contains(document.activeElement)) clearTimers();
+    if (opened.panel.contains(document.activeElement)) clearTimers();
     if (!mouseMode.matches && event.key === "Tab") {
-      const items = [...sidebar.querySelectorAll("button, input, a[href], [tabindex='0']")]
+      const items = [...opened.panel.querySelectorAll("button, input, a[href], [tabindex='0']")]
         .filter((item) => !item.disabled && item.getClientRects().length);
       const first = items[0];
       const last = items[items.length - 1];
-      if (event.shiftKey && (document.activeElement === first || !sidebar.contains(document.activeElement))) {
+      if (event.shiftKey && (document.activeElement === first || !opened.panel.contains(document.activeElement))) {
         event.preventDefault();
         last.focus();
-      } else if (!event.shiftKey && (document.activeElement === last || !sidebar.contains(document.activeElement))) {
+      } else if (!event.shiftKey && (document.activeElement === last || !opened.panel.contains(document.activeElement))) {
         event.preventDefault();
         first.focus();
       }
     }
   });
-  mouseMode.addEventListener("change", () => setOpen(false));
+  mouseMode.addEventListener("change", () => setOpen());
   window.addEventListener("blur", () => {
-    if (mouseMode.matches) setOpen(false);
+    if (mouseMode.matches) setOpen();
   });
-  return () => setOpen(false, preview);
+  return {
+    close: (target) => setOpen(null, target),
+    get readingLine() { return headerBottom + 24; },
+    setOutlineAvailable(available) {
+      const outline = panels[1];
+      if (!available && opened === outline) setOpen(null, reader.querySelector(".markdown-preview"));
+      if (!available && pendingPanel === outline) {
+        clearTimeout(enterTimer);
+        enterTimer = undefined;
+        pendingPanel = null;
+      }
+      outline.available = available;
+      outline.toggle.hidden = outline.panel.hidden = !available;
+    },
+  };
+}
+
+function setupReaderOutline(reader, preview, panels) {
+  const list = reader.querySelector(".reader-outline-list");
+  let headings = [];
+  let links = [];
+  let frame = 0;
+  let pendingAnchor = null;
+
+  function currentAnchor() {
+    try { return decodeURIComponent(location.hash.slice(1)); }
+    catch { return ""; }
+  }
+
+  function scrollToHeading(heading, behavior = "smooth") {
+    const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    window.scrollTo({ top: Math.max(0, scrollY + heading.getBoundingClientRect().top - panels.readingLine),
+      behavior: reduceMotion ? "instant" : behavior });
+  }
+
+  function update() {
+    frame = 0;
+    if (!headings.length) return;
+    let active = 0;
+    headings.forEach((heading, index) => {
+      if (heading.getBoundingClientRect().top <= panels.readingLine + 2) active = index;
+    });
+    if (scrollY > 0 && innerHeight + scrollY >= document.documentElement.scrollHeight - 2) {
+      active = headings.length - 1;
+    }
+    links.forEach((link, index) => {
+      link.classList.toggle("is-active", index === active);
+      if (index === active) link.setAttribute("aria-current", "location");
+      else link.removeAttribute("aria-current");
+    });
+  }
+
+  function scheduleUpdate() {
+    if (!frame) frame = requestAnimationFrame(update);
+  }
+
+  function layoutChanged() {
+    // Preserve the requested section as lazy images, math and diagrams settle.
+    if (pendingAnchor?.isConnected) scrollToHeading(pendingAnchor, "instant");
+    scheduleUpdate();
+  }
+
+  function followHash() {
+    const target = headings.find((heading) => heading.id === currentAnchor());
+    pendingAnchor = target || null;
+    if (!target) return;
+    scrollToHeading(target, "instant");
+    scheduleUpdate();
+  }
+
+  function stopAnchorTracking() { pendingAnchor = null; }
+  window.addEventListener("wheel", stopAnchorTracking, { passive: true });
+  window.addEventListener("touchstart", stopAnchorTracking, { passive: true });
+  window.addEventListener("pointerdown", stopAnchorTracking);
+  window.addEventListener("keydown", (event) => {
+    if (["ArrowDown", "ArrowUp", "PageDown", "PageUp", "Home", "End", " "].includes(event.key)) {
+      stopAnchorTracking();
+    }
+  });
+  window.addEventListener("hashchange", followHash);
+  window.addEventListener("popstate", followHash);
+  window.addEventListener("scroll", scheduleUpdate, { passive: true });
+  window.addEventListener("resize", layoutChanged);
+  new ResizeObserver(layoutChanged).observe(preview);
+  new ResizeObserver(layoutChanged).observe(document.querySelector(".site-header"));
+  preview.addEventListener("load", layoutChanged, true);
+
+  list.addEventListener("click", (event) => {
+    const link = event.target.closest("a[data-heading-index]");
+    if (!link || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    const heading = headings[Number(link.dataset.headingIndex)];
+    pendingAnchor = heading;
+    panels.close(heading);
+    if (currentAnchor() !== heading.id) history.pushState(null, "", link.getAttribute("href"));
+    scrollToHeading(heading);
+    scheduleUpdate();
+  });
+
+  return {
+    clear() {
+      panels.setOutlineAvailable(false);
+      cancelAnimationFrame(frame);
+      frame = 0;
+      pendingAnchor = null;
+      headings = [];
+      links = [];
+      list.replaceChildren();
+    },
+    build() {
+      headings = [...preview.querySelectorAll("h1, h2")].filter((heading) => heading.textContent.trim());
+      const usedIds = new Set([...document.querySelectorAll("[id]")]
+        .filter((element) => !headings.includes(element)).map((element) => element.id));
+      const hasLevelOne = headings.some((heading) => heading.tagName === "H1");
+      headings.forEach((heading, index) => {
+        const text = heading.textContent.trim().replace(/\s+/g, " ");
+        const base = heading.id || `section-${text.normalize("NFKC").toLowerCase()
+          .replace(/[^\p{L}\p{N}]+/gu, "-").replace(/^-|-$/g, "") || "heading"}`;
+        let id = base;
+        let suffix = 2;
+        while (usedIds.has(id)) id = `${base}-${suffix++}`;
+        usedIds.add(id);
+        heading.id = id;
+        heading.tabIndex = -1;
+        const item = document.createElement("li");
+        item.classList.toggle("is-subheading", hasLevelOne && heading.tagName === "H2");
+        const link = document.createElement("a");
+        link.href = `#${encodeURIComponent(id)}`;
+        link.dataset.headingIndex = index;
+        link.textContent = text;
+        item.append(link);
+        list.append(item);
+      });
+      links = [...list.querySelectorAll("a")];
+      panels.setOutlineAvailable(headings.length > 0);
+      followHash();
+      scheduleUpdate();
+    },
+  };
 }
 
 function setupReaderPage() {
@@ -454,7 +608,8 @@ function setupReaderPage() {
   const list = document.getElementById("reader-list");
   const search = document.getElementById("category-search");
   const preview = document.getElementById("markdown-preview");
-  const closeDirectoryAfterSelection = setupReaderDirectory(reader, preview);
+  const panels = setupReaderPanels(reader);
+  const outline = setupReaderOutline(reader, preview, panels);
   const sortToggle = document.querySelector("[data-sort-toggle]");
   const sortLabel = sortToggle?.querySelector("[data-sort-label]");
   let direction = "desc";
@@ -494,6 +649,7 @@ function setupReaderPage() {
 
   async function selectPost(post, pushState = true) {
     const requestId = (selectionRequest += 1);
+    outline.clear();
 
     if (!post) {
       preview.innerHTML = `<div class="empty-preview">没有找到可展示的文章。</div>`;
@@ -520,6 +676,7 @@ function setupReaderPage() {
 
       preview.innerHTML = renderMarkdown(markdown);
       enhanceRenderedMarkdown(preview, post.path);
+      outline.build();
       renderMermaidDiagrams(preview);
 
       if (containsMath(markdown)) {
@@ -545,7 +702,7 @@ function setupReaderPage() {
     }
   }
 
-  function renderList() {
+  function renderList(updateUrl = true) {
     const visiblePosts = categoryPosts();
     count.textContent = `${visiblePosts.length} 篇文章`;
 
@@ -572,13 +729,21 @@ function setupReaderPage() {
       button.addEventListener("click", () => {
         const post = visiblePosts.find((item) => item.slug === button.dataset.slug);
         selectPost(post);
-        closeDirectoryAfterSelection();
+        panels.close(preview);
       });
     });
 
     const selected = visiblePosts.find((post) => post.slug === selectedSlug) || visiblePosts[0];
-    selectPost(selected, selected.slug !== initialSlug);
+    selectPost(selected, updateUrl && selected.slug !== initialSlug);
   }
+
+  window.addEventListener("popstate", () => {
+    const slug = new URLSearchParams(location.search).get("post");
+    if (slug === selectedSlug || !posts.some((post) => post.category === category && post.slug === slug)) return;
+    selectedSlug = slug;
+    if (search) search.value = "";
+    renderList(false);
+  });
 
   function updateSortToggle() {
     if (!sortToggle || !sortLabel) {

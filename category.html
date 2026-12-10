@@ -43,7 +43,7 @@
 
     <main class="reader-layout" data-reader>
       <button class="reader-directory-toggle" type="button" aria-expanded="false" aria-controls="reader-sidebar" hidden>目录</button>
-      <div class="reader-edge" aria-hidden="true" hidden></div>
+      <button class="reader-directory-toggle reader-outline-toggle" type="button" aria-expanded="false" aria-controls="reader-outline" hidden>本文大纲</button>
       <div class="reader-backdrop" hidden></div>
       <aside class="reader-sidebar" id="reader-sidebar" aria-labelledby="reader-title" tabindex="-1">
         <button class="reader-directory-close" type="button" aria-label="关闭博客目录" hidden>关闭 <span aria-hidden="true">×</span></button>
@@ -70,6 +70,15 @@
         </div>
 
         <ol class="reader-list" id="reader-list"></ol>
+      </aside>
+
+      <aside class="reader-outline" id="reader-outline" aria-labelledby="reader-outline-title" tabindex="-1" hidden>
+        <button class="reader-directory-close" type="button" aria-label="关闭本文大纲">关闭 <span aria-hidden="true">×</span></button>
+        <p class="eyebrow">章节导航</p>
+        <h2 id="reader-outline-title">本文大纲</h2>
+        <nav aria-label="本文一级和二级标题">
+          <ol class="reader-outline-list"></ol>
+        </nav>
       </aside>
 
       <article class="markdown-preview" id="markdown-preview" aria-live="polite" tabindex="-1"></article>
