@@ -12,6 +12,13 @@ Keep the blog compatible with static hosting and dependency-light; prefer plain 
 - Reference source files with repository-relative paths or public links; never include personal development environment paths in article content. Keep source links in the final reference section, including links to paper sections or tables. Preserve factual attribution in prose; add inline source links only when explicitly requested.
 - After completing a post, remove task-generated outlines, draft versions, source summaries, preview screenshots, and empty temporary directories. Keep the final article, required images, and generated index; preserve existing notes and unrelated files. This cleanup rule overrides skills' artifact-retention defaults unless the user explicitly asks to retain intermediates.
 
+## Blog Writing
+
+- 新写、扩写和润色博客时，使用 `blog-draft` 与 `natural-chinese-writing`，从构思阶段执行自然表达要求。
+- 以作者 notes、明确反馈和 Plan 阶段确认的判断为立场依据，保留有辨识度的表达、观点力度和优先级。文章可以有明确取舍，无须覆盖所有角度。
+- 写作阶段不擅自收窄已确认观点，不为普通反例、潜在误读或显得周全增加正文。新发现足以推翻核心结论的事实问题，在正文外说明证据与影响，解决后再完成相关论证；其他部分继续推进。
+- 必要技术条件放在相关论述处，避免重复设防。不要凭空制造作者经历或个人立场。
+
 ## Choosing Content Formats
 
 Choose the form that serves the content; avoid diagrams or tables that repeat the prose sentence by sentence.
