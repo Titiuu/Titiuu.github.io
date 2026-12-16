@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="400" height="480" viewBox="0 0 400 480" role="img">
+<title>EigenData 如何参与训练</title><desc>左侧迭代生成数据，右侧使用生成结果。左右两列分别从上往下读。左侧返回生成步骤，右侧用新策略重新采样</desc>
+<rect width="400" height="480" rx="14" fill="#f6f8fc"/>
+<g font-family="system-ui,sans-serif" text-anchor="middle">
+<text x="200" y="31" fill="#19324b" font-size="20" font-weight="700">EigenData 如何参与训练</text>
+<text x="200" y="63" fill="#19324b" font-size="17.5" font-weight="400">左侧迭代生成数据，右侧使用生成结果</text>
+<rect x="13" y="78" width="182" height="44" rx="9" fill="#dfedff"/>
+<text x="104" y="106" fill="#135792" font-size="18" font-weight="700">数据合成</text>
+<rect x="205" y="78" width="182" height="44" rx="9" fill="#d6f3ea"/>
+<text x="296" y="106" fill="#086655" font-size="18" font-weight="700">在线训练</text>
+<path d="M104 122v17m-5 -5 5 5 5 -5" stroke="#135792" stroke-width="2" fill="none"/>
+<rect x="13" y="144" width="182" height="44" rx="9" fill="#dfedff"/>
+<text x="104" y="172" fill="#135792" font-size="17.5" font-weight="400">生成任务和工具轨迹</text>
+<path d="M296 122v17m-5 -5 5 5 5 -5" stroke="#086655" stroke-width="2" fill="none"/>
+<rect x="205" y="144" width="182" height="44" rx="9" fill="#d6f3ea"/>
+<text x="296" y="172" fill="#086655" font-size="17.5" font-weight="400">微调用户模型</text>
+<path d="M104 188v17m-5 -5 5 5 5 -5" stroke="#135792" stroke-width="2" fill="none"/>
+<rect x="13" y="210" width="182" height="44" rx="9" fill="#dfedff"/>
+<text x="104" y="238" fill="#135792" font-size="17.5" font-weight="400">合成对话和验证函数</text>
+<path d="M296 188v17m-5 -5 5 5 5 -5" stroke="#086655" stroke-width="2" fill="none"/>
+<rect x="205" y="210" width="182" height="44" rx="9" fill="#d6f3ea"/>
+<text x="296" y="238" fill="#086655" font-size="17.5" font-weight="400">模拟用户与客服交互</text>
+<path d="M104 254v17m-5 -5 5 5 5 -5" stroke="#135792" stroke-width="2" fill="none"/>
+<rect x="13" y="276" width="182" height="44" rx="9" fill="#dfedff"/>
+<text x="104" y="304" fill="#135792" font-size="17.5" font-weight="400">Judge 审查生成结果</text>
+<path d="M296 254v17m-5 -5 5 5 5 -5" stroke="#086655" stroke-width="2" fill="none"/>
+<rect x="205" y="276" width="182" height="44" rx="9" fill="#d6f3ea"/>
+<text x="296" y="304" fill="#086655" font-size="17.5" font-weight="400">验证函数检查结果</text>
+<path d="M104 320v17m-5 -5 5 5 5 -5" stroke="#135792" stroke-width="2" fill="none"/>
+<rect x="13" y="342" width="182" height="44" rx="9" fill="#dfedff"/>
+<text x="104" y="370" fill="#135792" font-size="17.5" font-weight="400">修改提示词和流程</text>
+<path d="M296 320v17m-5 -5 5 5 5 -5" stroke="#086655" stroke-width="2" fill="none"/>
+<rect x="205" y="342" width="182" height="44" rx="9" fill="#d6f3ea"/>
+<text x="296" y="370" fill="#086655" font-size="17.5" font-weight="400">用奖励更新客服策略</text>
+<text x="200" y="464" fill="#19324b" font-size="17" font-weight="400">左侧返回生成步骤，右侧用新策略重新采样</text>
+</g>
+</svg>

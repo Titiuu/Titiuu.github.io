@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="400" height="416" viewBox="0 0 400 416" role="img">
+<title>Turing-RL 如何训练用户模拟器</title>
+<desc>每条候选回复与真实回复随机排序，裁判参考用户历史和当前对话评分。奖励封顶后用于更新模拟器。</desc>
+<defs>
+  <marker id="arrow" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path fill="#526986" d="M0 0 7 3.5 0 7Z"/></marker>
+</defs>
+<rect width="400" height="416" rx="14" fill="#f6f8fc"/>
+<g stroke="#526986" stroke-width="2" fill="none" marker-end="url(#arrow)">
+  <path d="M96 142V178"/><path d="M280 142V178"/>
+  <path d="M188 260V290"/><path d="M188 338V361"/>
+  <path d="M310 383H383V110H362"/>
+</g>
+<g font-family="system-ui,sans-serif" text-anchor="middle" font-size="18" fill="#19324b">
+  <text x="200" y="31" font-size="20" font-weight="700">Turing-RL 如何训练用户模拟器</text>
+  <text x="188" y="62">同一段对话，下一句会说什么？</text>
+  <rect x="12" y="78" width="168" height="64" rx="10" fill="#d6f3ea"/>
+  <rect x="196" y="78" width="164" height="64" rx="10" fill="#dfedff"/>
+  <g fill="#086655"><text x="96" y="104" font-weight="700">真实用户</text><text x="96" y="129">取出历史原话</text></g>
+  <g fill="#135792"><text x="278" y="104" font-weight="700">用户模拟器</text><text x="278" y="129">生成多条候选</text></g>
+  <text x="188" y="166" font-size="17">配对后随机排序</text>
+  <rect x="12" y="180" width="348" height="80" rx="10" fill="#e5eaf3"/>
+  <text x="186" y="205" font-weight="700">LLM Judge</text>
+  <text x="186" y="229">结合用户历史和当前对话</text>
+  <text x="186" y="252">判断哪句更像本人，打 1～7 分</text>
+  <rect x="26" y="292" width="324" height="46" rx="10" fill="#fff0d2"/>
+  <text x="188" y="321">还原顺序，按最高 5 分换算奖励</text>
+  <rect x="66" y="362" width="244" height="42" rx="10" fill="#dfedff"/>
+  <text x="188" y="390" fill="#135792">GRPO 更新用户模拟器</text>
+</g>
+</svg>

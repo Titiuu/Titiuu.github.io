@@ -2,6 +2,15 @@ window.BLOG_POSTS = [
   {
     "category": "papers",
     "categoryName": "论文解读",
+    "date": "2026-12-16",
+    "title": "Agentic RL 的数据合成：模拟环境、用户模拟器与自进化的局限",
+    "excerpt": "在我看来，Agent 几乎已经成了大模型最主要的应用场景。要提升模型在这些场景下的表现，基于 Agentic RL 的后训练是目前最主要的手段之一。大家都在做 Agentic RL，我觉得这里面最重要也最难的问题是，训练数据怎么来？",
+    "slug": "2026-12-16-agentic-rl-data-synthesis",
+    "path": "blogs/papers/2026-12-16-agentic-rl-data-synthesis.md"
+  },
+  {
+    "category": "papers",
+    "categoryName": "论文解读",
     "date": "2026-11-18",
     "title": "语音 Agent 新进展：从串行语音链路到全双工与异步思考",
     "excerpt": "语音助手接到一句话以后，要判断用户说完了没有，把声音转成文字，推理或查询工具，再把答案合成为语音。这条链路已经能完成很多任务。但真实交谈还包含句中停顿、附和、抢话、临时改口，以及一边等待结果一边继续聊。要处理这些情况，系统需要持续理解会话正",

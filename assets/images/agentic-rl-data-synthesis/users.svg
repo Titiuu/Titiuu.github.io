@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="400" height="480" viewBox="0 0 400 480" role="img">
+<title>用户能提供多少信息？</title><desc>对话示例 · 客服问「能提供订单号吗？」。左右两列分别从上往下读。同一个请求，右侧还需要协助定位订单</desc>
+<rect width="400" height="480" rx="14" fill="#f6f8fc"/>
+<g font-family="system-ui,sans-serif" text-anchor="middle">
+<text x="200" y="31" fill="#19324b" font-size="20" font-weight="700">用户能提供多少信息？</text>
+<text x="200" y="63" fill="#19324b" font-size="17.5" font-weight="400">对话示例 · 客服问「能提供订单号吗？」</text>
+<rect x="13" y="78" width="182" height="44" rx="9" fill="#dfedff"/>
+<text x="104" y="106" fill="#135792" font-size="18" font-weight="700">配合的模拟用户</text>
+<rect x="205" y="78" width="182" height="44" rx="9" fill="#d6f3ea"/>
+<text x="296" y="106" fill="#086655" font-size="18" font-weight="700">可能遇到的真人</text>
+<path d="M104 122v17m-5 -5 5 5 5 -5" stroke="#135792" stroke-width="2" fill="none"/>
+<rect x="13" y="144" width="182" height="44" rx="9" fill="#dfedff"/>
+<text x="104" y="172" fill="#135792" font-size="17.5" font-weight="400">「有，单号是 372」</text>
+<path d="M296 122v17m-5 -5 5 5 5 -5" stroke="#086655" stroke-width="2" fill="none"/>
+<rect x="205" y="144" width="182" height="44" rx="9" fill="#d6f3ea"/>
+<text x="296" y="172" fill="#086655" font-size="17.5" font-weight="400">「找不到了」</text>
+<path d="M104 188v17m-5 -5 5 5 5 -5" stroke="#135792" stroke-width="2" fill="none"/>
+<rect x="13" y="210" width="182" height="44" rx="9" fill="#dfedff"/>
+<text x="104" y="238" fill="#135792" font-size="17.5" font-weight="400">客服查询 372</text>
+<path d="M296 188v17m-5 -5 5 5 5 -5" stroke="#086655" stroke-width="2" fill="none"/>
+<rect x="205" y="210" width="182" height="44" rx="9" fill="#d6f3ea"/>
+<text x="296" y="238" fill="#086655" font-size="17.5" font-weight="400">客服再次索要单号</text>
+<path d="M104 254v17m-5 -5 5 5 5 -5" stroke="#135792" stroke-width="2" fill="none"/>
+<rect x="13" y="276" width="182" height="44" rx="9" fill="#dfedff"/>
+<text x="104" y="304" fill="#135792" font-size="17.5" font-weight="400">「新地址发你了」</text>
+<path d="M296 254v17m-5 -5 5 5 5 -5" stroke="#086655" stroke-width="2" fill="none"/>
+<rect x="205" y="276" width="182" height="44" rx="9" fill="#d6f3ea"/>
+<text x="296" y="304" fill="#086655" font-size="17.5" font-weight="400">「都说了找不到！」</text>
+<path d="M104 320v17m-5 -5 5 5 5 -5" stroke="#135792" stroke-width="2" fill="none"/>
+<rect x="13" y="342" width="182" height="44" rx="9" fill="#dfedff"/>
+<text x="104" y="370" fill="#135792" font-size="17.5" font-weight="400">客服提交修改</text>
+<path d="M296 320v17m-5 -5 5 5 5 -5" stroke="#086655" stroke-width="2" fill="none"/>
+<rect x="205" y="342" width="182" height="44" rx="9" fill="#d6f3ea"/>
+<text x="296" y="370" fill="#086655" font-size="17.5" font-weight="400">客服改查近期订单</text>
+<text x="200" y="464" fill="#19324b" font-size="17" font-weight="400">同一个请求，右侧还需要协助定位订单</text>
+</g>
+</svg>
