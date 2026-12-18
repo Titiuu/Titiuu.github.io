@@ -60,13 +60,11 @@ assistant: 根据文件内容继续推理
   -> 重建下一轮模型可见上下文
 ```
 
-下面看几个项目怎么做。
-
 ## 二、Claude Code：两条数据流，一条清 tool result，一条重建会话链
 
 Claude Code 的上下文压缩可以拆成两条数据流：microcompact 和完整 compact。前者不生成摘要，只改写旧工具结果；后者生成 compact summary，并在 transcript 里插入 compact boundary。
 
-先看 microcompact。输入不是“整段聊天文本”，而是一串结构化 message：
+microcompact 的输入不是“整段聊天文本”，而是一串结构化 message：
 
 ```text
 system sections
@@ -324,7 +322,7 @@ pre-compaction checkpoint snapshot
 
 nanobot 最值得细看的是它区分了两条压缩数据流：token-driven soft consolidation 和 idle auto compact。两者都会生成 summary，但影响完全不同。
 
-先看 soft consolidation。输入是 session 里的完整消息和一个游标：
+soft consolidation 的输入是 session 里的完整消息和一个游标：
 
 ```text
 session.messages = [m0, m1, ..., m120]
@@ -401,8 +399,6 @@ effective_messages =
 messages_to_summarize = messages[:cutoff]
 messages_to_keep = messages[cutoff:]
 ```
-
-接下来发生两件事。
 
 第一，`messages_to_summarize` 会被写入 backend。默认路径类似 `/conversation_history/{thread_id}.md`，并且会过滤掉之前的 summary message，避免重复归档同一段摘要。这个文件是完整历史的外部化版本。
 

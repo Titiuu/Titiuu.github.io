@@ -1,6 +1,6 @@
 # 从 Function Call 到 Skills：Agent 运行能力的历史发展
 
-**Function Call**、**Tool Call**、**MCP**、**CLI** 和 **Skills** 分别涉及调用意图、工具接口、外部连接、命令执行与任务组织。理解它们，可以沿着模型发起请求、runtime 执行、结果回填这条链路展开。
+**Function Call**、**Tool Call**、**MCP**、**CLI** 和 **Skills** 分别涉及调用意图、工具接口、外部连接、命令执行与任务组织。一次工具调用由模型发起，runtime 执行请求，再把结果填回上下文。
 
 这些机制分别解决不同问题：
 

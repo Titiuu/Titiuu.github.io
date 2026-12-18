@@ -6,7 +6,7 @@
 
 这部分很容易被一句“接 LM Head，再做 Softmax”带过。可我们平时在推理服务里反复调整的 `temperature`、`top_k`、`top_p`、`min_p`、重复惩罚、禁止 token 和 JSON Schema，几乎都发生在这里。它们不会改变 Transformer block，却会直接改变模型最后能说什么、怎样选择，以及什么时候停下来。
 
-这篇文章就从上一篇停下的位置继续：先用矩阵回顾一层 Transformer 如何得到 hidden states，再沿着输出链路走到 logits、采样和自回归循环，最后看一个具体的开源 Decision Model——Laya——怎样把这条输出路径改成候选评分。
+普通 LLM 可以根据 logits 计算采样概率，逐个生成 token。开源 Decision Model Laya 则直接给候选项打分。
 
 ## 一、先回到 Transformer 的最后一层
 
@@ -73,7 +73,7 @@ K → [16,128,64]
 V → [16,128,64]
 ```
 
-先看一个 head。它的 attention score 来自：
+单个 head 的 attention score 来自：
 
 $$
 QK^T
@@ -327,7 +327,7 @@ C refund
 D card_lost
 ```
 
-先看普通 Decoder-only LLM。假设 prompt 一共 128 个 token，经过多层 Transformer 后得到：
+假设普通 Decoder-only LLM 的输入 prompt 一共 128 个 token，经过多层 Transformer 后得到：
 
 $$
 H\in R^{128\times1024}

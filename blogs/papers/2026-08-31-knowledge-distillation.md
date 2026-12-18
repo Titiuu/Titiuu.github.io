@@ -77,13 +77,13 @@ $$L_{\rm SFT}=-\sum_t\log q_\theta(y_t^\star\mid x,y_{<t}^\star)$$
 
 为什么叫 Generalized？回到刚才那道乘法题，训练时可以拿教师拆 19 的解法，也可以让学生自己写一遍。无论拿到哪种解法，接下来都可以选用不同的损失函数，衡量教师和学生在每一步的预测差异。GKD 把这两个选择分开了。
 
-先看回答从哪来。GKD 以概率 $\lambda$ 用学生生成的回答，以概率 $1-\lambda$ 用数据集里的回答。$\lambda=1$ 就是纯 on-policy。
+GKD 以概率 $\lambda$ 用学生生成的回答，以概率 $1-\lambda$ 用数据集里的回答。$\lambda=1$ 就是纯 on-policy。
 
 有了回答以后，在每个位置上，教师和学生都看到同一个前缀 $h_t=(x,y_{<t})$。记教师的下一 token 分布为 $p_t=p(\cdot\mid h_t)$，学生的为 $q_t=q_\theta(\cdot\mid h_t)$。GKD 对一条长度为 $T$ 的回答计算各位置散度的平均值。下文的 $T$ 都表示序列长度。
 
 $$L_{\rm GKD}(y)=\frac{1}{T}\sum_{t=1}^T D(p_t,q_t)$$
 
-再看怎么衡量预测差异。GKD 可以用 Hinton KD 里的正向 KL，也可以用反向 KL，论文还实验了广义 Jensen-Shannon 散度。两个方向的 KL 差在用谁的概率给词表里的每个 token 加权。
+为了衡量预测差异，GKD 可以用 Hinton KD 里的正向 KL，也可以用反向 KL，论文还实验了广义 Jensen-Shannon 散度。两个方向的 KL 差在用谁的概率给词表里的每个 token 加权。
 
 $$D_{\rm KL}(p_t\Vert q_t)=\sum_v p_t(v)\log\frac{p_t(v)}{q_t(v)}$$
 

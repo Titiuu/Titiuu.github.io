@@ -64,8 +64,6 @@ subagent 工具不一样。它不是完成一个固定动作，而是启动一�
 start_subagent(task) -> subagent 自己推理、调用工具、整理结果 -> report
 ```
 
-区别可以这样看：
-
 | 维度 | 普通工具 | Subagent |
 | --- | --- | --- |
 | 执行主体 | 程序函数 | 另一个 agent loop |

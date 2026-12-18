@@ -55,7 +55,7 @@ Hermes Agent 给自己的定位是一句话：“The core is a narrow waist; cap
 
 这些样本都采用**默认内核配合扩展接口**的组织方式。hooks 可以影响请求、工具执行和压缩，具体能改到哪里取决于接口。若要替换接口未开放的内部实现，就需要修改源码。
 
-dsh 的 README 将设计概括为 “everything is a plugin”。下面看它如何支持替换。
+dsh 的 README 将设计概括为 “everything is a plugin”。
 
 ## 三、Cordis：让“一切可换”成为可能的四个问题
 

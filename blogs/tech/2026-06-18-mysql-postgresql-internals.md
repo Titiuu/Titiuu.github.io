@@ -12,8 +12,6 @@ PostgreSQL 正好长在这个交叉点上。
 
 MySQL/InnoDB 和 PostgreSQL 的差异，本质上来自底层设计取舍：InnoDB 更像一个围绕聚簇索引、undo 版本链、redo 日志和 Server 层 binlog 协作构建的 OLTP 存储引擎；PostgreSQL 更像一个围绕 heap table、多版本 tuple、WAL、丰富索引和扩展机制构建的通用关系数据库内核。
 
-下面不只做结论对比，而是按几个实际动作来看：
-
 - 插入一行时，数据到底放到哪里？
 - 通过索引查一行时，数据库走了什么路径？
 - 更新一行时，旧版本和新版本怎么共存？

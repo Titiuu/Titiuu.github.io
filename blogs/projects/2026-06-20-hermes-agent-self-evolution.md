@@ -77,7 +77,7 @@ Hermes 通过 `memory` 工具修改内置记忆，动作只有 `add`、`replace`
 
 这里的“有界”不是实现细节，而是产品判断。记忆满了以后，工具不会鼓励无限追加，而是要求 agent 整合或删除旧条目。适合进入 `MEMORY.md` / `USER.md` 的内容，应该是稳定、复用概率高、会改变未来行为的事实。
 
-这句话如果不拆开，很容易变成口号。Hermes 实际给 agent 的判断标准更接近三道门槛。
+Hermes 实际给 agent 的判断标准更接近三道门槛。
 
 **第一，稳定性。** 这个事实至少应该在接下来一段时间里仍然成立。Hermes 的系统提示词里有一个很硬的排除标准：如果一个事实一周内就可能过期，它不该进入 memory。所以 PR 编号、issue 编号、commit SHA、“第 2 阶段完成了”、一次性文件计数、某个临时修复结果，都不适合写进 `MEMORY.md`。这些东西应该留在 session DB，需要时通过 `session_search` 找。
 
@@ -122,11 +122,9 @@ skill 写入还可以经过 approval gate。`tools/skill_manager_tool.py` 会调
 
 如果每个复杂会话都留下一个小 skill，最后会得到一个很难搜索、很难维护的技能库。`agent/curator.py` 的目标就是治理这个问题。
 
-curator 有两层行为，必须分开看。
+curator 按固定规则管理 skill 的生命周期。它读取 `tools/skill_usage.py` 提供的报告，根据最近活动时间把 skill 从 `active` 标记为 `stale`，再在更久未使用后移动到 `.archive/`。默认阈值是 30 天 stale、90 天 archive。`pinned` skill 会跳过自动迁移。归档是可恢复的，不是删除。
 
-第一层是确定性的生命周期迁移。它读取 `tools/skill_usage.py` 提供的报告，根据最近活动时间把 skill 从 `active` 标记为 `stale`，再在更久未使用后移动到 `.archive/`。默认阈值是 30 天 stale、90 天 archive。`pinned` skill 会跳过自动迁移。归档是可恢复的，不是删除。
-
-第二层是可选的 LLM consolidation pass。当前源码里 `curator.consolidate` 默认关闭；开启后，curator 会启动一个后台 review agent，目标不是找重名 skill，而是把大量窄 skill 合并成 class-level umbrella skill。它会判断哪些内容应该成为 umbrella skill 的小节，哪些应该迁移到 `references/`、`templates/` 或 `scripts/`，然后归档被吸收的窄 skill。
+curator 还可以执行 LLM consolidation pass。当前源码里 `curator.consolidate` 默认关闭；开启后，curator 会启动一个后台 review agent，目标不是找重名 skill，而是把大量窄 skill 合并成 class-level umbrella skill。它会判断哪些内容应该成为 umbrella skill 的小节，哪些应该迁移到 `references/`、`templates/` 或 `scripts/`，然后归档被吸收的窄 skill。
 
 这里的“合并”不是一个纯字符串聚类算法，而是一个受约束的后台 agent 维护流程。Hermes 先把候选范围缩小，再让 curator review agent 在明确规则下重构技能库。
 
@@ -244,8 +242,6 @@ Hermes 最直接的证据是刚刚发生的自然交互。`agent/background_revi
 `MEMORY.md` 的稳定性来自环境和项目。项目结构、默认测试命令、部署环境、工具限制、团队约定，都可能在未来多次任务中复用。它不适合保存“某次任务做到了哪一步”，因为进度会过期；它适合保存“这个项目为什么必须这样验证”，因为这会影响未来操作。
 
 `SKILL.md` 的稳定性来自任务类型。只要未来还会遇到同类任务，流程就值得保存。它不要求某个具体项目永远不变，但要求抽象出来的判断步骤和失败模式可迁移。比如“排查 OAuth 回调问题”比“修复今天这个 OAuth bug”更像 skill。
-
-具体路由可以这样看：
 
 | 写入位置 | 适合保存 | 不适合保存 |
 | --- | --- | --- |
