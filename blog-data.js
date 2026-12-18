@@ -128,6 +128,15 @@ window.BLOG_POSTS = [
   {
     "category": "papers",
     "categoryName": "论文解读",
+    "date": "2026-08-31",
+    "title": "知识蒸馏：从离线 SFT 蒸馏到 On-Policy Distillation",
+    "excerpt": "用一个能力更强的模型生成一批回答，再拿这些回答去微调一个小模型，这是现在很常见的知识蒸馏做法。我觉得这里有个问题。假如小模型从第一个 token 开始就跟大模型生成得不一样，那接下来它该怎么写，训练数据里还有人教它吗？",
+    "slug": "2026-08-31-knowledge-distillation",
+    "path": "blogs/papers/2026-08-31-knowledge-distillation.md"
+  },
+  {
+    "category": "papers",
+    "categoryName": "论文解读",
     "date": "2026-08-21",
     "title": "经典论文解读（九）｜对齐与微调：LoRA: Low-Rank Adaptation of Large Language Models",
     "excerpt": "GPT-3（175B）让人看到了微调的潜力。把 GPT-3微调到某个下游任务，最直接的做法是更新它的全部参数。但这样做的前提，是你要有办法训练一个 175B 参数的模型。",
