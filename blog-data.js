@@ -308,6 +308,15 @@ window.BLOG_POSTS = [
   {
     "category": "tech",
     "categoryName": "技术分享",
+    "date": "2026-12-31",
+    "title": "模型的递归自我改进（RSI），到底难在哪？",
+    "excerpt": "我觉得模型的递归自我改进（Recursive Self-Improvement，RSI）本质上并不复杂。简单来说，就是第 n 代模型直接参与甚至主导第 n + 1 代模型的研发。",
+    "slug": "2026-12-31-model-recursive-self-improvement",
+    "path": "blogs/tech/2026-12-31-model-recursive-self-improvement.md"
+  },
+  {
+    "category": "tech",
+    "categoryName": "技术分享",
     "date": "2026-12-09",
     "title": "Agent 任务评测：从业务验收到持续优化",
     "excerpt": "我一直觉得，评估是 Agent 研发全流程中最重要的部分。选哪个模型、怎样组织上下文、给工具增加什么能力、下一轮训练该用什么数据，这些决策都需要评估提供依据。评估定义了优化目标，也决定团队能够发现和解决哪些问题，进而影响一个 Agent 最",

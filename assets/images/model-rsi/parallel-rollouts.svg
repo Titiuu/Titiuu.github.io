@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="400" height="218" viewBox="0 0 400 218" role="img" aria-labelledby="t d">
+<title id="t">同步采样中的等待</title><desc id="d">三条轨迹并行，甲和丙先完成，等乙结束后才能一起更新。</desc>
+<rect width="400" height="218" rx="12" fill="#f4f7fc"/>
+<g font-family="sans-serif" text-anchor="middle" fill="#183956" font-size="16">
+<text x="200" y="30" font-size="20" font-weight="bold">同步采样要等最后一条轨迹</text>
+<path fill="#d3e4ff" d="M42 48h52v36H42zM188 48h52v36h-52zM42 94h52v36H42zM248 94h54v36h-54zM42 140h52v36H42zM220 140h54v36h-54z"/>
+<path fill="#bceada" d="M94 48h94v36H94zM94 94h154v36H94zM302 94h76v36h-76zM94 140h126v36H94z"/>
+<path fill="#ffe4bb" d="M240 48h138v36H240zM274 140h104v36H274z"/>
+<path stroke="#38536b" stroke-dasharray="4 3" d="M378 40v143"/>
+<text y="72"><tspan x="21">甲</tspan><tspan x="68">推理</tspan><tspan x="141">微调</tspan><tspan x="214">推理</tspan><tspan x="309">等待</tspan></text>
+<text y="118"><tspan x="21">乙</tspan><tspan x="68">推理</tspan><tspan x="171">微调</tspan><tspan x="275">推理</tspan><tspan x="340">评测</tspan></text>
+<text y="164"><tspan x="21">丙</tspan><tspan x="68">推理</tspan><tspan x="157">跑测试</tspan><tspan x="247">推理</tspan><tspan x="326">等待</tspan></text>
+<text x="200" y="202">时间向右推进（示意，未按比例）</text></g></svg>

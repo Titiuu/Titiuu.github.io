@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="400" height="236" viewBox="0 0 400 236" role="img" aria-labelledby="t d">
+<title id="t">谁来接手下一轮研发？</title><desc id="d">第 n 代训练出下一代，后者再负责训练第 n + 2 代。</desc>
+<rect width="400" height="236" rx="12" fill="#f4f7fc"/>
+<g font-family="sans-serif" text-anchor="middle" fill="#183956" font-size="17">
+<text x="200" y="32" font-size="20" font-weight="bold">谁来接手下一轮研发？</text>
+<text x="96" y="66">负责研发</text><text x="304" y="66">交付模型</text>
+<rect x="18" y="80" width="156" height="46" rx="8" fill="#dce7fc"/>
+<path fill="#c0ede1" d="M226 80h156v46H226zM18 170h156v46H18z"/>
+<rect x="226" y="170" width="156" height="46" rx="8" fill="#dce7fc"/>
+<text x="96" y="109">第 n 代</text><text x="304" y="109">第 n + 1 代</text>
+<text x="96" y="199">第 n + 1 代</text><text x="304" y="199">第 n + 2 代</text>
+<path stroke="#36557d" stroke-width="2" fill="none" d="M181 103h37l-7 -6m7 6-7 6M181 193h37l-7 -6m7 6-7 6"/>
+<path stroke="#137561" stroke-width="2" fill="none" d="M304 126v22h-51m-106 0H96v20l-6 -7m6 7 6 -7"/>
+<text x="200" y="154" fill="#137561">接手研发</text></g></svg>
